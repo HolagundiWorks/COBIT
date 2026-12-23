@@ -114,7 +114,7 @@ final class Cobit {
 
     static final class Book {
         final String id; final long created;
-        String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The estimate it was made from. */ from="",/** The client in the client list, if they are in it. */ clientId=""; boolean imperial; /** Percent taken off the total; null for none. */ BigDecimal discount;
+        String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The estimate it was made from. */ from="",/** The client in the client list, if they are in it. */ clientId="",/** What was printed as the client when this was finalised. Later changes to the client leave it alone. */ billed=""; boolean imperial; /** Percent taken off the total; null for none. */ BigDecimal discount;
         final List<Entry> entries=new ArrayList<>();
         Book(String id,long created) { this.id=id; this.created=created; }
         Entry entry(String key) { for(Entry entry:entries) if(entry.item.key.equals(key)) return entry; return null; }

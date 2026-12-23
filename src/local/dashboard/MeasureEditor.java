@@ -219,7 +219,7 @@ final class MeasureEditor {
         int wrong=read(read);
         if(wrong>=0) { total.setText("…"); return; }
         Measurement.Total sum=Measurement.total(Measurement.count(read[1]),imperial,metres(read[2]),metres(read[3]),metres(read[4]));
-        total.setText(sum==null?"":"= "+ArchiCalc.number(sum.quantity)+" "+sum.uom);
+        total.setText(sum==null?"":"= "+ArchiCalc.number(sum.quantity).replace('-','−')+" "+sum.uom);
     }
 
     private static BigDecimal metres(String stored) { return stored.isEmpty()?null:new BigDecimal(stored); }

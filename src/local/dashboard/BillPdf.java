@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 
 /** A4 PDFs: a bill or an estimate, with the amounts first and then the measurements they come from, and the rates of a list as a quotation. */
 final class BillPdf {
-    private static final int WIDTH=595, HEIGHT=842, MARGIN=40, FOOT=52, INNER=WIDTH-2*MARGIN, INK=0xff161616, GREY=0xff6f6f6f, BLUE=CobitBrand.PRINTED;
+    private static final int WIDTH=595, HEIGHT=842, MARGIN=40, FOOT=52, SIGNATURES=188, INNER=WIDTH-2*MARGIN, INK=0xff161616, GREY=0xff6f6f6f, BLUE=CobitBrand.PRINTED;
     /** Carbon's light theme: the fill of a panel, of a table's heading and of the total. */
     private static final int PANEL=0xfff4f4f4, HEAD=0xffe0e0e0, TOTAL=0xffedf5ff, CORNER=3;
     private static final float[] BILL={.5f,4.6f,1.4f,.9f,1.6f,2}, MEASURES={.5f,3.1f,.8f,1.3f,1.3f,1.6f,1.4f,.9f},
@@ -92,7 +92,7 @@ final class BillPdf {
         newPage();
         letterhead(name,Cobit.letterhead(profile),CobitLogo.picture(logo));
         title(title,Cobit.locked(book)?"":Cobit.status(book.status)[1]);
-        panel(new String[][]{{"Name of work",book.work},{"Client",Client.block(book.client,client)},{"As per",book.from}},new String[][]{{word+" no.",book.number},{word+" date",day(book.date)},{"Financial year",Cobit.year(book.date)},{"Rates as per",book.rates}});
+        panel(new String[][]{{"Name of work",book.work},{"Client",Client.block(book,client)},{"As per",book.from}},new String[][]{{word+" no.",book.number},{word+" date",day(book.date)},{"Financial year",Cobit.year(book.date)},{"Rates as per",book.rates}});
         section(estimate?"Abstract of Estimated Cost":"Abstract of Cost","");
         heading=()->row(new String[]{"Sl.","Description of work","Quantity","Unit","Rate (₹)","Amount (₹)"},BILL,true,HEAD);
         heading.run();
@@ -150,7 +150,7 @@ final class BillPdf {
     }
     private void sign(String name,String person) {
         room(90); y+=20;
-        right("For "+(name.isEmpty()?"the contractor":name),10); y+=34;
+        right("For "+(name.isEmpty()?"____________________":name),10); y+=34;
         right(person.isEmpty()?"Authorised signatory":person,10);
         if(!person.isEmpty()) { y-=2; put(layout("Authorised signatory",paint(9,false,GREY),INNER,true)); }
     }
@@ -190,12 +190,12 @@ final class BillPdf {
         panel(new String[][]{{"Name of work",contract.get("work")},{"Site",contract.get("site")},{"Client",client+(contract.get("address").isEmpty()?"":"\n"+contract.get("address"))+(contract.get("registration").isEmpty()?"":"\nGSTIN / PAN "+contract.get("registration"))}},
             new String[][]{{"Contract no.",contract.get("number")},{"Version",contract.version+(changes==null || changes.isEmpty()?"":", changing "+String.join(", ",changes).toLowerCase(Locale.ROOT))},{"Date",day(contract.date)},{"Time for completion",contract.get("period")},{"As per",contract.from}});
         String address=profile.get("address");
-        text("This contract is made on "+day(contract.date)+" between "+(client.isEmpty()?"the client":client)+(contract.get("address").isEmpty()?"":", "+contract.get("address"))+" (“the Client”) and "+(name.isEmpty()?"the contractor":name)+(address.isEmpty()?"":", "+address)
+        text("This contract is made on "+day(contract.date)+" between "+(client.isEmpty()?"____________________":client)+(contract.get("address").isEmpty()?"":", "+contract.get("address"))+" (“the Client”) and "+(name.isEmpty()?"____________________":name)+(address.isEmpty()?"":", "+address)
             +" (“the Contractor”). The Contractor agrees to carry out the work named above, and the Client to pay for it, at the rates and on the terms below.",9.5f,false,INK);
-        y+=10; section("Schedule of Rates","");
+        y+=10; if(!contract.lines.isEmpty()) section("Schedule of Rates","");
         boolean quantities=contract.quantities();
         heading=quantities?()->row(new String[]{"Sl.","Description of work","Quantity","Unit","Rate (₹)","Amount (₹)"},BILL,true,HEAD):()->row(new String[]{"Sl.","Description of work","Unit","Rate (₹)"},RATES,true,HEAD);
-        heading.run();
+        if(!contract.lines.isEmpty()) heading.run();
         for(int i=0;i<contract.lines.size();i++) {
             Contract.Line line=contract.lines.get(i); String place=String.valueOf(i+1),rate=line.item.rate==null?"not set":Cobit.money(line.item.rate);
             if(quantities) row(new String[]{place,line.item.name,line.quantity==null?"as done":Cobit.figure(line.quantity,Cobit.unit(line.item.unit)),line.item.unit,rate,line.amount()==null?"":Cobit.money(line.amount())},BILL,false,0);
@@ -219,10 +219,11 @@ final class BillPdf {
             for(int i=0;i<contract.clauses.size();i++) {
                 Contract.Clause clause=contract.clauses.get(i);
                 StaticLayout place=layout((i+1)+".",paint(9.5f,true,INK),20,false),head=layout(clause.title,paint(9.5f,true,INK),INNER-22,false),words=layout(clause.text,paint(9.5f,false,INK),INNER-22,false);
-                room(head.getHeight()+words.getHeight()+8); at(place,MARGIN,y); at(head,MARGIN+22,y); y+=head.getHeight()+1; at(words,MARGIN+22,y); y+=words.getHeight()+7;
+                // The signatures do not stand on a page without any of the terms.
+                float tall=head.getHeight()+words.getHeight()+8; room(i==contract.clauses.size()-1 && tall+SIGNATURES<HEIGHT/2f?tall+SIGNATURES:tall); at(place,MARGIN,y); at(head,MARGIN+22,y); y+=head.getHeight()+1; at(words,MARGIN+22,y); y+=words.getHeight()+7;
             }
         }
-        room(150); y+=8; text("Signed by both parties on the date above.",9.5f,false,INK); y+=8;
+        room(SIGNATURES); y+=8; text("Signed by both parties on the date above.",9.5f,false,INK); y+=8;
         String person=profile.get("person"); int half=INNER/2-20; float top=y;
         String[][] parties={{"For the Client",client,"Signature, name and date"},{"For the Contractor",name.isEmpty()?person:name+(person.isEmpty()?"":"\n"+person),"Signature, name and date"},{"Witness 1","","Signature, name and address"},{"Witness 2","","Signature, name and address"}};
         for(int i=0;i<4;i++) {

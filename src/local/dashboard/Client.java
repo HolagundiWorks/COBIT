@@ -12,6 +12,8 @@ final class Client {
     String name() { return get("name").isEmpty()?"Client without a name":get("name"); }
     static boolean same(String one,String other) { return !one.trim().isEmpty() && one.trim().equalsIgnoreCase(other.trim()); }
 
+    /** As they stand on this bill or estimate; one that is finalised keeps what it was finalised with. */
+    static String block(Cobit.Book book,Client client) { return Cobit.locked(book) && !book.billed.isEmpty()?book.billed:block(book.client,client); }
     /** Name, address and registration, as they stand on a bill. */
     static String block(String name,Client client) {
         if(client==null) return name;

@@ -97,6 +97,9 @@ public final class CobitTest {
         second.materials.get(0).byClient^=true; second.clauses.get(3).text="New"; second.fields.put("site","Hospet"); is("[Client, Rates, Materials, Terms]",second.changes(first).toString()); is(false,first.clauses.get(3).text.equals("New"));
         is(null,Contract.quantity(" ")); is("1250.5",Contract.quantity("1,250.5")); refused(()->Contract.quantity("-1")); refused(()->Contract.quantity("two")); refused(()->Contract.quantity("1.2345"));
         is("Name\nRoad\nGSTIN / PAN 29X",Client.block("Name",client())); is("Name",Client.block("Name",null));
+        // A finalised bill keeps the client as billed; an open one follows the client.
+        Cobit.Book billed=new Cobit.Book("d",0); billed.client="Name"; billed.billed="Old\nPlace"; is("Name\nRoad\nGSTIN / PAN 29X",Client.block(billed,client()));
+        billed.status="final"; is("Old\nPlace",Client.block(billed,client())); billed.billed=""; is("Name\nRoad\nGSTIN / PAN 29X",Client.block(billed,client()));
         System.out.println("CobitTest passed");
     }
 }

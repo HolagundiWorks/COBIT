@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.cobit" android:versionCode="7" android:versionName="1.6">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.cobit" android:versionCode="8" android:versionName="1.6.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="32" />
     <!-- For the page on the PC: answering the local network, and staying awake while it is switched on. -->
     <uses-permission android:name="android.permission.INTERNET" />

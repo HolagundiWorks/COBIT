@@ -364,7 +364,10 @@ final class CobitView extends LinearLayout {
             choice.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); choice.setTextSize(Type.HEADER); choice.setPadding(dp(4),0,dp(4),0);
             body.addView(choice,new LayoutParams(-1,dp(42)));
         }
-        open[0]=Popup.show(activity,title,body,400,Popup.close("Close"));
+        // More than the screen holds is scrolled, the last one in sight cut so that it shows there are others.
+        int most=getResources().getDisplayMetrics().heightPixels-dp(96); LinearLayout shown=body;
+        if(names.length*dp(43)>most) { shown=column(); shown.addView(plainScroll(body),new LayoutParams(-1,(most/dp(43)-1)*dp(43)+dp(26))); }
+        open[0]=Popup.show(activity,title,shown,400,Popup.close("Close"));
     }
 
     /** Which bill it is decides its title. */

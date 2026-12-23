@@ -33,7 +33,7 @@ final class FormEditor {
             boolean paragraph=tall && i==names.length-1;
             if(paragraph) { field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_FLAG_MULTI_LINE); field.setMinLines(names.length==1?5:4); field.setMaxLines(names.length==1?5:4); field.setGravity(android.view.Gravity.TOP); }
             else field.setSingleLine(true);
-            field.setTextSize(paragraph?Type.HEADER:Type.TITLE); field.setTypeface(Md.font(500)); field.setText(values[i]); field.setSelection(field.length());
+            field.setTextSize(paragraph?Type.HEADER:Type.TITLE); field.setTypeface(Md.font(500)); field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Math.max(values[i].length(),paragraph?3000:300))}); field.setText(values[i]); field.setSelection(field.length());
             int high=dp(activity,tall?9:13); field.setPadding(dp(activity,14),high,dp(activity,14),high);
             box.addView(field,new LinearLayout.LayoutParams(-1,-2)); fields[i]=field;
             LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1); size.setMargins(i%across==0?0:dp(activity,Md.GAP),0,0,dp(activity,6));
