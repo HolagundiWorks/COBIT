@@ -121,7 +121,7 @@ final class CobitWeb {
 
     private static String readable(RuntimeException error) {
         String message=error.getMessage();
-        return message!=null && (message.startsWith("A rate") || message.startsWith("A discount") || message.startsWith("It is finalised") || message.startsWith("Too long") || message.startsWith("Cannot divide"))?message:"That figure cannot be read";
+        return message!=null && (message.startsWith("A rate") || message.startsWith("A discount") || message.startsWith("A quantity") || message.startsWith("It is finalised") || message.startsWith("Too long") || message.startsWith("Cannot divide"))?message:"That figure cannot be read";
     }
 
     private static Answer say(int code,String message) {
@@ -179,6 +179,8 @@ final class CobitWeb {
         switch(path) {
             case "/api/state": return json(state());
             case "/api/book": return json(book(found(store.book(query(query,"id")))));
+            case "/api/contract": return json(contract(found(store.contract(query(query,"id")))));
+            case "/contract": { Contract contract=found(store.contract(query(query,"id"))); return pdf(BillPdf.fileName(contract),BillPdf.of(contract,store)); }
             case "/api/change": return json(new JSONObject().put("change",store.change()));
             case "/logo": {
                 Answer answer=new Answer(); answer.body=found(store.logo()); answer.type=answer.body[0]==(byte)0xff?"image/jpeg":"image/png";
@@ -234,17 +236,36 @@ final class CobitWeb {
         long change=store.change();
         JSONArray books=new JSONArray(),lists=new JSONArray();
         for(Cobit.Book book:store.books()) books.put(new JSONObject().put("id",book.id).put("work",book.work).put("client",book.client).put("number",book.number)
-            .put("label",Cobit.label(book)).put("estimate",Cobit.estimate(book)).put("status",book.status).put("year",Cobit.year(book.date)).put("date",BillPdf.day(book.date)).put("total",Cobit.money(Cobit.total(book).amount)).put("open",Cobit.total(book).open));
+            .put("clientId",book.clientId).put("label",Cobit.label(book)).put("estimate",Cobit.estimate(book)).put("status",book.status).put("year",Cobit.year(book.date)).put("date",BillPdf.day(book.date)).put("total",Cobit.money(Cobit.total(book).amount)).put("open",Cobit.total(book).open));
         for(Cobit.ItemList list:store.lists()) {
             JSONArray items=new JSONArray();
             for(Cobit.Item item:list.items) items.put(new JSONObject().put("key",item.key).put("name",item.name).put("unit",item.unit).put("rate",item.rate==null?"":Cobit.money(item.rate)));
             lists.put(new JSONObject().put("id",list.id).put("name",list.name).put("version",list.version).put("title",list.title()).put("client",list.client).put("work",list.work).put("number",list.number).put("file",BillPdf.fileName(list)).put("items",items));
         }
+        JSONArray contracts=new JSONArray(),clients=new JSONArray(),types=new JSONArray(); java.util.Set<String> families=new java.util.HashSet<>();
+        for(Contract one:store.contracts()) contracts.put(new JSONObject().put("id",one.id).put("latest",families.add(one.family)).put("work",one.title()).put("client",one.get("client")).put("clientId",one.clientId).put("label",one.label()).put("number",one.get("number")).put("version",one.version)
+            .put("type",Contract.type(one.type)[1]).put("status",one.status).put("date",BillPdf.day(one.date)).put("total",one.total()==null?"":Cobit.money(one.total().amount)));
+        for(Client one:store.clients()) clients.put(new JSONObject().put("id",one.id).put("fields",new JSONObject(one.fields)));
+        for(String[] type:Contract.TYPES) types.put(new JSONObject().put("type",type[0]).put("name",type[1]));
+        JSONArray reach=new JSONArray(); for(String[] field:Client.FIELDS) reach.put(new JSONObject().put("field",field[0]).put("label",field[1]));
         JSONArray profile=new JSONArray(); Map<String,String> filled=store.profile();
         for(String[] field:Cobit.PROFILE) profile.put(new JSONObject().put("field",field[0]).put("label",field[1]).put("value",filled.get(field[0])));
         JSONArray kinds=new JSONArray(); for(String[] kind:Cobit.KINDS) if(!kind[0].equals(Cobit.ESTIMATE)) kinds.put(new JSONObject().put("kind",kind[0]).put("name",kind[1]));
         JSONObject statuses=new JSONObject(); for(String[] status:Cobit.STATUSES) statuses.put(status[0],status[1]);
-        return new JSONObject().put("version",CobitBrand.version(context)).put("developer",CobitBrand.DEVELOPER).put("site",CobitBrand.SITE).put("kinds",kinds).put("statuses",statuses).put("terms",String.join("\n",store.terms())).put("logo",store.logoVersion()).put("change",change).put("books",books).put("lists",lists).put("units",new JSONArray(Cobit.UNITS.keySet())).put("profile",profile);
+        return new JSONObject().put("version",CobitBrand.version(context)).put("developer",CobitBrand.DEVELOPER).put("site",CobitBrand.SITE).put("kinds",kinds).put("statuses",statuses).put("terms",String.join("\n",store.terms())).put("logo",store.logoVersion()).put("change",change).put("contracts",contracts).put("clients",clients).put("types",types).put("clientFields",reach).put("levels",new JSONArray(java.util.Arrays.asList(Contract.LEVELS))).put("books",books).put("lists",lists).put("units",new JSONArray(Cobit.UNITS.keySet())).put("profile",profile);
+    }
+
+    private JSONObject contract(Contract contract) throws JSONException {
+        JSONArray fields=new JSONArray(),lines=new JSONArray(),materials=new JSONArray(),clauses=new JSONArray(),versions=new JSONArray();
+        for(String[] field:Contract.FIELDS) fields.put(new JSONObject().put("field",field[0]).put("label",field[1]).put("value",contract.get(field[0])));
+        for(Contract.Line line:contract.lines) lines.put(new JSONObject().put("key",line.item.key).put("name",line.item.name).put("unit",Cobit.unit(line.item.unit).name).put("rate",line.item.rate==null?"":Cobit.money(line.item.rate))
+            .put("quantity",line.quantity==null?"":Cobit.figure(line.quantity,Cobit.unit(line.item.unit))).put("amount",line.amount()==null?"":Cobit.money(line.amount())));
+        for(Contract.Material one:contract.materials) materials.put(new JSONObject().put("key",one.id).put("name",one.name).put("grade",one.grade).put("byClient",one.byClient));
+        for(Contract.Clause one:contract.clauses) clauses.put(new JSONObject().put("key",one.id).put("title",one.title).put("text",one.text));
+        for(Contract one:store.versions(contract.family)) versions.put(new JSONObject().put("id",one.id).put("version",one.version).put("status",one.status));
+        java.util.List<String> changes=store.changes(contract); Cobit.Total total=contract.total();
+        return new JSONObject().put("id",contract.id).put("title",contract.title()).put("label",contract.label()).put("type",Contract.type(contract.type)[1]).put("version",contract.version).put("status",contract.status).put("date",contract.date).put("from",contract.from)
+            .put("fields",fields).put("lines",lines).put("materials",materials).put("clauses",clauses).put("versions",versions).put("changes",changes==null?"":String.join(", ",changes).toLowerCase(Locale.ROOT)).put("discount",Cobit.percent(contract.discount)).put("gross",total==null?"":Cobit.money(total.gross)).put("less",total==null?"":Cobit.money(total.less)).put("total",total==null?"":Cobit.money(total.amount)).put("file",BillPdf.fileName(contract));
     }
 
     private JSONObject book(Cobit.Book book) throws JSONException {
@@ -282,6 +303,54 @@ final class CobitWeb {
             case "newBook": answer.put("id",store.addBook(ask.optBoolean("estimate")).id); break;
             case "status": kept(store.setStatus(id,ask.getString("value"))); break;
             case "convert": answer.put("id",found(store.convert(id,ask.getString("kind"),ask.getBoolean("measures"))).id); break;
+            case "client": {
+                JSONObject typed=ask.getJSONObject("fields"); Map<String,String> fields=new HashMap<>();
+                for(String[] field:Client.FIELDS) if(typed.has(field[0])) fields.put(field[0],text(typed,field[0],300));
+                if((id.isEmpty() || fields.containsKey("name")) && fields.getOrDefault("name","").isEmpty()) throw new Refused(422,"A client needs a name");
+                String same=store.clientId(fields.getOrDefault("name",""));
+                if(!same.isEmpty() && !same.equals(id)) throw new Refused(422,"That client is in the list already");
+                answer.put("id",found(store.saveClient(id,fields))); break;
+            }
+            case "deleteClient": store.deleteClient(id); break;
+            case "newContract": answer.put("id",store.addContract(ask.getString("type"),ask.optString("estimate")).id); break;
+            case "contractStatus": kept(store.setContractStatus(id,ask.getString("value"))); break;
+            case "nextVersion": answer.put("id",found(store.nextVersion(id)).id); break;
+            case "deleteContract": store.deleteContract(id); break;
+            case "contractField": {
+                String field=ask.getString("field"),value=text(ask,"value",300);
+                if(field.equals("date")) { try { java.time.LocalDate.parse(value); } catch(RuntimeException bad) { throw new Refused(422,"Choose a date"); } kept(store.editContract(id,one->one.date=value)); break; }
+                if(field.equals("discount")) { BigDecimal off=Cobit.percent(value); kept(store.editContract(id,one->one.discount=off)); break; }
+                boolean known=false; for(String[] one:Contract.FIELDS) known|=one[0].equals(field);
+                if(!known) throw new Refused(400,"Bad request");
+                kept(store.editContract(id,one->one.fields.put(field,value))); break;
+            }
+            case "contractRates": { Cobit.ItemList list=found(store.list(ask.getString("list"))); kept(store.editContract(id,one->ContractPages.take(one,list))); answer.put("title",list.title()); break; }
+            case "contractLine": {
+                Cobit.Item item=new Cobit.Item(key.isEmpty()?CobitStore.id():key);
+                item.name=text(ask,"name",300); item.unit=Cobit.unit(ask.getString("unit")).name; item.rate=Cobit.rate(text(ask,"rate",20)); BigDecimal quantity=Contract.quantity(text(ask,"quantity",20));
+                boolean[] there={true};
+                kept(store.editContract(id,one->{ Contract.Line now=one.line(item.key); if(now!=null) { now.item=item; now.quantity=quantity; } else if(key.isEmpty()) one.lines.add(new Contract.Line(item,quantity)); else there[0]=false; }));
+                kept(there[0]); answer.put("key",item.key); break;
+            }
+            case "deleteLine": kept(store.editContract(id,one->one.lines.removeIf(line->line.item.key.equals(key)))); break;
+            case "material": {
+                String name=text(ask,"name",200),grade=text(ask,"grade",300),made=key.isEmpty()?CobitStore.id():key; boolean byClient=ask.getBoolean("byClient"); boolean[] there={key.isEmpty()};
+                kept(store.editContract(id,one->{
+                    for(Contract.Material now:one.materials) if(now.id.equals(made)) { now.name=name; now.grade=grade; now.byClient=byClient; there[0]=true; }
+                    if(key.isEmpty()) one.materials.add(new Contract.Material(made,name,grade,byClient));
+                }));
+                kept(there[0]); answer.put("key",made); break;
+            }
+            case "deleteMaterial": kept(store.editContract(id,one->one.materials.removeIf(now->now.id.equals(key)))); break;
+            case "clause": {
+                String title=text(ask,"title",200),words=text(ask,"text",3000),made=key.isEmpty()?CobitStore.id():key; boolean[] there={key.isEmpty()};
+                kept(store.editContract(id,one->{
+                    for(Contract.Clause now:one.clauses) if(now.id.equals(made)) { now.title=title; now.text=words; there[0]=true; }
+                    if(key.isEmpty()) one.clauses.add(new Contract.Clause(made,title,words));
+                }));
+                kept(there[0]); answer.put("key",made); break;
+            }
+            case "deleteClause": kept(store.editContract(id,one->one.clauses.removeIf(now->now.id.equals(key)))); break;
             case "checkBackup": case "restore": {
                 CobitBackup backup;
                 try { backup=new CobitBackup(ask.getString("file")); } catch(IOException bad) { throw new Refused(422,"That is not a COBIT backup"); }

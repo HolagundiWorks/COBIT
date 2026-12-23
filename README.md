@@ -1,11 +1,13 @@
 # COBIT: Contractor Billing Tool
 
-COBIT is an Android app that turns site measurements into estimates, quotations and bills, for contractors in India. The same work can be done in the browser of a PC on the same Wi-Fi.
+COBIT is an Android app that turns site measurements into estimates, quotations, contracts and bills, for contractors in India. The same work can be done in the browser of a PC on the same Wi-Fi.
 
 - **Item lists** hold items of work with a unit and a rate. "New version" copies a list under the next version number and leaves the earlier one as it was. **Quotation** exports the rates of a list as a PDF, with terms and conditions you can edit.
 - **Estimates** price the work before it starts. **Make bill** turns one into a bill, with its measurements or with the items and rates only. The estimate stays as it is.
 - **Bills** are Running Account Bills, Final Bills or First and Final Bills. Each item is measured in rows of nos × length × breadth × height, in feet and inches or metres; negative nos make a deduction. A bill keeps its own copy of the rates. An item with no rate, or whose measurements do not fit its unit, is marked and left out of the total. Bills do not deduct what earlier running bills have billed.
-- **Status**: every bill and estimate is a Draft, Under processing or Finalised. A finalised one cannot be edited until its status is changed again. The PDF says so while it is not final.
+- **Clients** have a list of their own, with address and GSTIN. Choosing one puts those details on the document, and each client shows what was made for them.
+- **Contracts** come in five types: civil works, labour, item rate, with material, and unit rate. Each starts with materials and twenty terms usual in India, all of which can be edited, and is edited in four levels: client, rates, materials, terms. "New version" copies a contract and says which levels it changes; a finalised version stays as it was. One can be made from an estimate, with its quantities and discount. **The terms are a general draft and not legal advice. Have them checked by a lawyer before anyone signs.**
+- **Status**: every bill, estimate and contract is a Draft, Under processing or Finalised. A finalised one cannot be edited until its status is changed again. The PDF says so while it is not final.
 - **Discount**: a percentage off the final amount.
 - **Financial years** run from April to March. Bills and estimates are listed by year and numbered from 1 in each.
 - **Contractor** holds the business name, contact person, registration number, phone, email, address and logo, printed at the top of every PDF.
@@ -16,7 +18,7 @@ PDFs go to Downloads/COBIT on the phone and can be shared with WhatsApp or anoth
 
 ## Backup
 
-**Backup**, on the Contractor page of the phone or the PC, saves the contractor's details, logo, terms, bills, estimates and item lists as one JSON file. Restoring it replaces what is on the phone, of which a copy is saved in Downloads/COBIT first. The file is not encrypted. [ARLU](https://github.com/HolagundiWorks), The Architect's Launcher, also includes COBIT in its backups if both are signed with the same key.
+**Backup**, on the Contractor page of the phone or the PC, saves the contractor's details, logo, terms, clients, bills, estimates, contracts and item lists as one JSON file. Restoring it replaces what is on the phone, of which a copy is saved in Downloads/COBIT first. The file is not encrypted. [ARLU](https://github.com/HolagundiWorks), The Architect's Launcher, also includes COBIT in its backups if both are signed with the same key.
 
 ## Build on Windows
 

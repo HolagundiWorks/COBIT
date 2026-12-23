@@ -31,7 +31,7 @@ final class BillPdf {
     /** Carbon's light theme: the fill of a panel, of a table's heading and of the total. */
     private static final int PANEL=0xfff4f4f4, HEAD=0xffe0e0e0, TOTAL=0xffedf5ff, CORNER=3;
     private static final float[] BILL={.5f,4.6f,1.4f,.9f,1.6f,2}, MEASURES={.5f,3.1f,.8f,1.3f,1.3f,1.6f,1.4f,.9f},
-        /** The same table where an item's name runs across the empty columns. */ ITEM={.5f,8.1f,1.4f,.9f}, RATES={.5f,6.6f,1.4f,2};
+        /** The same table where an item's name runs across the empty columns. */ ITEM={.5f,8.1f,1.4f,.9f}, RATES={.5f,6.6f,1.4f,2}, MATERIALS={.5f,3.6f,4.4f,1.6f};
     private static final String TAXES="GST and other applicable taxes are not included.";
 
     private final PdfDocument document=new PdfDocument();
@@ -48,14 +48,16 @@ final class BillPdf {
 
     static String fileName(Cobit.Book book) { return fileName(Cobit.label(book)+" "+Cobit.year(book.date).replace('–','-')+" "+book.work); }
     static String fileName(Cobit.ItemList list) { return fileName("Quotation "+list.number+" "+(list.work.isEmpty()?list.title():list.work)); }
+    static String fileName(Contract contract) { return fileName(contract.label()+" "+Cobit.year(contract.date).replace('–','-')+" "+contract.get("work")); }
     private static String fileName(String title) {
         String name=title.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+"," ").replaceAll("\\s+"," ").trim();
         return (name.length()>70?name.substring(0,70).trim():name)+".pdf";
     }
 
     /** What to draw, for `write` and `export`. */
-    static Consumer<BillPdf> of(Cobit.Book book,CobitStore store) { Map<String,String> profile=store.profile(); byte[] logo=store.logo(); return pdf->pdf.draw(book,profile,logo); }
-    static Consumer<BillPdf> of(Cobit.ItemList list,CobitStore store) { Map<String,String> profile=store.profile(); byte[] logo=store.logo(); List<String> terms=store.terms(); return pdf->pdf.quote(list,profile,logo,terms); }
+    static Consumer<BillPdf> of(Cobit.Book book,CobitStore store) { Map<String,String> profile=store.profile(); byte[] logo=store.logo(); Client client=book.clientId.isEmpty()?null:store.client(book.clientId); return pdf->pdf.draw(book,client,profile,logo); }
+    static Consumer<BillPdf> of(Contract contract,CobitStore store) { Map<String,String> profile=store.profile(); byte[] logo=store.logo(); List<String> changes=store.changes(contract); return pdf->pdf.agree(contract,changes,profile,logo); }
+    static Consumer<BillPdf> of(Cobit.ItemList list,CobitStore store) { Map<String,String> profile=store.profile(); byte[] logo=store.logo(); List<String> terms=store.terms(); Client client=store.client(store.clientId(list.client)); return pdf->pdf.quote(list,client,profile,logo,terms); }
 
     static void write(Consumer<BillPdf> what,OutputStream out) throws IOException {
         // Drawn twice, as only then is it known how many pages there are.
@@ -84,13 +86,13 @@ final class BillPdf {
         catch(RuntimeException none) { return date; }
     }
 
-    private void draw(Cobit.Book book,Map<String,String> profile,byte[] logo) {
+    private void draw(Cobit.Book book,Client client,Map<String,String> profile,byte[] logo) {
         String name=profile.get("name").isEmpty()?book.contractor:profile.get("name"),person=profile.get("person"),title=Cobit.kind(book.kind)[1]; boolean estimate=Cobit.estimate(book); String word=estimate?"Estimate":"Bill";
         owner=name; running=title+" no. "+book.number+(book.work.isEmpty()?"":"  ·  "+book.work);
         newPage();
         letterhead(name,Cobit.letterhead(profile),CobitLogo.picture(logo));
         title(title,Cobit.locked(book)?"":Cobit.status(book.status)[1]);
-        panel(new String[][]{{"Name of work",book.work},{"Client",book.client},{"As per",book.from}},new String[][]{{word+" no.",book.number},{word+" date",day(book.date)},{"Financial year",Cobit.year(book.date)},{"Rates as per",book.rates}});
+        panel(new String[][]{{"Name of work",book.work},{"Client",Client.block(book.client,client)},{"As per",book.from}},new String[][]{{word+" no.",book.number},{word+" date",day(book.date)},{"Financial year",Cobit.year(book.date)},{"Rates as per",book.rates}});
         section(estimate?"Abstract of Estimated Cost":"Abstract of Cost","");
         heading=()->row(new String[]{"Sl.","Description of work","Quantity","Unit","Rate (₹)","Amount (₹)"},BILL,true,HEAD);
         heading.run();
@@ -154,13 +156,13 @@ final class BillPdf {
     }
 
     /** The rates of a list, offered to a client under the contractor's terms. */
-    private void quote(Cobit.ItemList list,Map<String,String> profile,byte[] logo,List<String> terms) {
+    private void quote(Cobit.ItemList list,Client client,Map<String,String> profile,byte[] logo,List<String> terms) {
         String name=profile.get("name");
         owner=name; running="Quotation"+(list.number.isEmpty()?"":" no. "+list.number)+(list.work.isEmpty()?"":"  ·  "+list.work);
         newPage();
         letterhead(name,Cobit.letterhead(profile),CobitLogo.picture(logo));
         title("Quotation","");
-        panel(new String[][]{{"Name of work",list.work},{"Client",list.client}},new String[][]{{"Quotation no.",list.number},{"Date",day(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString())}});
+        panel(new String[][]{{"Name of work",list.work},{"Client",Client.block(list.client,client)}},new String[][]{{"Quotation no.",list.number},{"Date",day(LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString())}});
         section("Schedule of Rates",list.title());
         heading=()->row(new String[]{"Sl.","Description of work","Unit","Rate (₹)"},RATES,true,HEAD);
         heading.run();
@@ -175,6 +177,59 @@ final class BillPdf {
             }
         }
         sign(name,profile.get("person"));
+        document.finishPage(page);
+    }
+
+    /** A contract: the parties, the schedules of rates and materials, the terms, and room for both to sign. */
+    private void agree(Contract contract,List<String> changes,Map<String,String> profile,byte[] logo) {
+        String name=profile.get("name"),title=Contract.type(contract.type)[1],client=contract.get("client");
+        owner=name; running=title+" no. "+contract.get("number")+" v"+contract.version+(contract.get("work").isEmpty()?"":"  ·  "+contract.get("work"));
+        newPage();
+        letterhead(name,Cobit.letterhead(profile),CobitLogo.picture(logo));
+        title(title,contract.locked()?"":Cobit.status(contract.status)[1]);
+        panel(new String[][]{{"Name of work",contract.get("work")},{"Site",contract.get("site")},{"Client",client+(contract.get("address").isEmpty()?"":"\n"+contract.get("address"))+(contract.get("registration").isEmpty()?"":"\nGSTIN / PAN "+contract.get("registration"))}},
+            new String[][]{{"Contract no.",contract.get("number")},{"Version",contract.version+(changes==null || changes.isEmpty()?"":", changing "+String.join(", ",changes).toLowerCase(Locale.ROOT))},{"Date",day(contract.date)},{"Time for completion",contract.get("period")},{"As per",contract.from}});
+        String address=profile.get("address");
+        text("This contract is made on "+day(contract.date)+" between "+(client.isEmpty()?"the client":client)+(contract.get("address").isEmpty()?"":", "+contract.get("address"))+" (“the Client”) and "+(name.isEmpty()?"the contractor":name)+(address.isEmpty()?"":", "+address)
+            +" (“the Contractor”). The Contractor agrees to carry out the work named above, and the Client to pay for it, at the rates and on the terms below.",9.5f,false,INK);
+        y+=10; section("Schedule of Rates","");
+        boolean quantities=contract.quantities();
+        heading=quantities?()->row(new String[]{"Sl.","Description of work","Quantity","Unit","Rate (₹)","Amount (₹)"},BILL,true,HEAD):()->row(new String[]{"Sl.","Description of work","Unit","Rate (₹)"},RATES,true,HEAD);
+        heading.run();
+        for(int i=0;i<contract.lines.size();i++) {
+            Contract.Line line=contract.lines.get(i); String place=String.valueOf(i+1),rate=line.item.rate==null?"not set":Cobit.money(line.item.rate);
+            if(quantities) row(new String[]{place,line.item.name,line.quantity==null?"as done":Cobit.figure(line.quantity,Cobit.unit(line.item.unit)),line.item.unit,rate,line.amount()==null?"":Cobit.money(line.amount())},BILL,false,0);
+            else row(new String[]{place,line.item.name,line.item.unit,rate},RATES,false,0);
+        }
+        heading=()->{}; y+=6;
+        Cobit.Total total=contract.total();
+        if(total!=null && total.less.signum()!=0) { room(60); sum("Total before discount","₹ "+Cobit.money(total.gross)); sum("Less discount at "+Cobit.percent(contract.discount)+"%","− ₹ "+Cobit.money(total.less)); }
+        if(total!=null) { room(20); sum("Contract value for these quantities, excluding taxes","₹ "+Cobit.money(total.amount)); }
+        if(contract.discount!=null) text("A discount of "+Cobit.percent(contract.discount)+"% applies to the value of the work done.",9.5f,false,INK);
+        text("Note: "+TAXES,9.5f,false,INK);
+        if(!contract.materials.isEmpty()) {
+            y+=12; section("Schedule of Materials","");
+            heading=()->row(new String[]{"Sl.","Material","Grade or specification","Supplied by"},MATERIALS,true,HEAD,3);
+            heading.run();
+            for(int i=0;i<contract.materials.size();i++) { Contract.Material one=contract.materials.get(i); row(new String[]{String.valueOf(i+1),one.name,one.grade,one.by()},MATERIALS,false,0,3); }
+            heading=()->{};
+        }
+        if(!contract.clauses.isEmpty()) {
+            y+=14; section("Terms of Contract","");
+            for(int i=0;i<contract.clauses.size();i++) {
+                Contract.Clause clause=contract.clauses.get(i);
+                StaticLayout place=layout((i+1)+".",paint(9.5f,true,INK),20,false),head=layout(clause.title,paint(9.5f,true,INK),INNER-22,false),words=layout(clause.text,paint(9.5f,false,INK),INNER-22,false);
+                room(head.getHeight()+words.getHeight()+8); at(place,MARGIN,y); at(head,MARGIN+22,y); y+=head.getHeight()+1; at(words,MARGIN+22,y); y+=words.getHeight()+7;
+            }
+        }
+        room(150); y+=8; text("Signed by both parties on the date above.",9.5f,false,INK); y+=8;
+        String person=profile.get("person"); int half=INNER/2-20; float top=y;
+        String[][] parties={{"For the Client",client,"Signature, name and date"},{"For the Contractor",name.isEmpty()?person:name+(person.isEmpty()?"":"\n"+person),"Signature, name and date"},{"Witness 1","","Signature, name and address"},{"Witness 2","","Signature, name and address"}};
+        for(int i=0;i<4;i++) {
+            float x=MARGIN+(i%2)*(INNER/2f+20),down=top+(i/2)*76;
+            StaticLayout head=layout(parties[i][0],paint(9.5f,true,INK),half,false); at(head,x,down); if(!parties[i][1].isEmpty()) at(layout(parties[i][1],paint(9,false,GREY),half,false),x,down+head.getHeight()+1);
+            Paint rule=new Paint(); rule.setColor(0xff8d8d8d); rule.setStrokeWidth(.6f); canvas.drawLine(x,down+54,x+half,down+54,rule); at(layout(parties[i][2],paint(8,false,GREY),half,false),x,down+56);
+        }
         document.finishPage(page);
     }
 
@@ -234,11 +289,13 @@ final class BillPdf {
     private void at(StaticLayout text,float x,float top) { canvas.save(); canvas.translate(x,top); text.draw(canvas); canvas.restore(); }
 
     /** One table row, as tall as its longest cell once wrapped. The first two columns are words, the rest figures at the right. */
-    private void row(String[] values,float[] widths,boolean bold,int fill) {
+    private void row(String[] values,float[] widths,boolean bold,int fill) { row(values,widths,bold,fill,1); }
+    /** `words` is the last column that holds words. */
+    private void row(String[] values,float[] widths,boolean bold,int fill,int words) {
         float all=0; for(float part:widths) all+=part;
         StaticLayout[] cells=new StaticLayout[values.length]; float tall=0;
         for(int i=0;i<values.length;i++) {
-            cells[i]=layout(values[i],paint(fill==HEAD?8.5f:9.5f,bold,INK),(int)(INNER*widths[i]/all)-8,i>1);
+            cells[i]=layout(values[i],paint(fill==HEAD?8.5f:9.5f,bold,INK),(int)(INNER*widths[i]/all)-8,i>words);
             tall=Math.max(tall,cells[i].getHeight());
         }
         tall=Math.min(tall+9,HEIGHT-2*MARGIN-80);

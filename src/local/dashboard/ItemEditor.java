@@ -14,7 +14,7 @@ import android.widget.TextView;
 
 /** One item of a list, full screen, laid out like a measurement row: name, unit and rate at the left, the number keys at the right. */
 final class ItemEditor {
-    interface Result { void save(Cobit.Item item,boolean another); void delete(); }
+    interface Result { void save(Cobit.Item item,boolean another); void delete(); /** Comes just before `save`, if a quantity was asked for. */ default void quantity(java.math.BigDecimal quantity) { } }
 
     private final Activity activity;
     private final Cobit.Item item;
@@ -22,7 +22,12 @@ final class ItemEditor {
     private final java.util.Map<String,TextView> units=new java.util.LinkedHashMap<>();
     private TextView name,rate;
     private String typed;
-    /** Until a key is pressed, typing replaces the rate that was there. */
+    /** The quantity, in a contract; null where none is asked for. */
+    private String amount;
+    private boolean counting;
+    private TextView quantity;
+    private View rateBox,quantityBox;
+    /** Until a key is pressed, typing replaces the figure that was there. */
     private boolean fresh=true;
     private View keypad,writing;
     private EditText entry;
@@ -34,6 +39,10 @@ final class ItemEditor {
     }
 
     static void show(Activity activity,int number,boolean adding,Cobit.Item item,Result result) { new ItemEditor(activity,number,item).open(adding,result); }
+    /** Asks for a quantity too, which may be left empty. */
+    static void show(Activity activity,int number,boolean adding,Cobit.Item item,java.math.BigDecimal quantity,Result result) {
+        ItemEditor editor=new ItemEditor(activity,number,item); editor.amount=quantity==null?"":quantity.stripTrailingZeros().toPlainString(); editor.open(adding,result);
+    }
 
     private void open(boolean adding,Result result) {
         Dialog dialog=MeasureEditor.screen(activity);
@@ -54,12 +63,20 @@ final class ItemEditor {
         }
         LinearLayout box=new LinearLayout(activity); box.setPadding(dp(10),0,dp(10),0);
         GradientDrawable shape=Md.shape(activity,Md.CONTAINER_HIGH); shape.setStroke(dp(2),Md.PRIMARY); box.setBackground(shape);
-        box.addView(label("Rate, excluding taxes",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LinearLayout.LayoutParams(-2,-1));
+        box.addView(label(amount==null?"Rate, excluding taxes":"Rate",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LinearLayout.LayoutParams(-2,-1));
         rate=label("",Type.HEADLINE,Md.ON_SURFACE,600); rate.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); rate.setMaxLines(1);
         rate.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         box.addView(rate,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout.LayoutParams boxSize=new LinearLayout.LayoutParams(-1,dp(52)); boxSize.setMargins(0,dp(6),0,dp(4));
-        left.addView(box,boxSize);
+        rateBox=box; LinearLayout boxes=new LinearLayout(activity); boxes.addView(box,new LinearLayout.LayoutParams(0,-1,1)); left.addView(boxes,boxSize);
+        if(amount!=null) {
+            LinearLayout count=new LinearLayout(activity); count.setPadding(dp(10),0,dp(10),0); quantityBox=count;
+            count.addView(label("Quantity",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LinearLayout.LayoutParams(-2,-1));
+            quantity=label("",Type.HEADLINE,Md.ON_SURFACE,600); quantity.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); quantity.setMaxLines(1);
+            quantity.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP); count.addView(quantity,new LinearLayout.LayoutParams(0,-1,1));
+            LinearLayout.LayoutParams side=new LinearLayout.LayoutParams(0,-1,1); side.setMargins(dp(6),0,0,0); boxes.addView(count,side);
+            box.setOnClickListener(v->{ counting=false; fresh=true; show(); }); count.setOnClickListener(v->{ counting=true; fresh=true; show(); });
+        }
         LinearLayout actions=new LinearLayout(activity);
         actions.addView(action(adding?"Close":"Delete item",adding?Md.ON_SURFACE_VARIANT:Md.ERROR,()->{ if(!adding) result.delete(); dialog.dismiss(); }),new LinearLayout.LayoutParams(0,-1,1));
         if(!adding) actions.addView(action("Close",Md.ON_SURFACE_VARIANT,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
@@ -106,15 +123,20 @@ final class ItemEditor {
     }
 
     private void press(String key) {
-        String next=key.equals("⌫")?typed.substring(0,Math.max(0,typed.length()-1)):(fresh?"":typed)+key;
+        String now=counting?amount:typed,next=key.equals("⌫")?now.substring(0,Math.max(0,now.length()-1)):(fresh?"":now)+key;
         if(next.equals(".")) next="0.";
-        try { Cobit.rate(next); } catch(IllegalArgumentException tooMuch) { return; }
-        typed=next; fresh=false; show();
+        try { if(counting) Contract.quantity(next); else Cobit.rate(next); } catch(IllegalArgumentException tooMuch) { return; }
+        if(counting) amount=next; else typed=next;
+        fresh=false; show();
     }
 
     private void show() {
         name.setText(item.name.isEmpty()?number+". Item of work":item.name); name.setTextColor(item.name.isEmpty()?Md.OUTLINE:Md.ON_SURFACE);
         rate.setText(typed.isEmpty()?"":"₹ "+typed+" per "+item.unit);
+        if(amount!=null) {
+            quantity.setText(amount.isEmpty()?"":amount);
+            for(View one:new View[]{rateBox,quantityBox}) { GradientDrawable shape=Md.shape(activity,Md.CONTAINER_HIGH); if((one==quantityBox)==counting) shape.setStroke(dp(2),Md.PRIMARY); one.setBackground(shape); }
+        }
         for(java.util.Map.Entry<String,TextView> unit:units.entrySet()) {
             boolean chosen=unit.getKey().equals(item.unit);
             unit.getValue().setBackgroundTintList(android.content.res.ColorStateList.valueOf(chosen?Md.action:Md.CONTAINER_HIGH));
@@ -125,7 +147,8 @@ final class ItemEditor {
     private void finish(Dialog dialog,Result result,boolean another) {
         if(item.name.isEmpty()) { name.setTextColor(Md.ERROR); return; }
         item.rate=Cobit.rate(typed);
-        dialog.dismiss(); result.save(item,another);
+        dialog.dismiss(); if(amount!=null) result.quantity(Contract.quantity(amount));
+        result.save(item,another);
     }
 
     private View key(String name) {

@@ -99,7 +99,7 @@ final class Cobit {
     static String open(Book book) { return estimate(book)?"not priced":"not billed"; }
     /** Puts the work of an estimate into this new bill, with or without its measurements. The estimate stays as it is. */
     static void convert(Book from,Book bill,boolean measures,java.util.function.Supplier<String> ids) {
-        bill.work=from.work; bill.client=from.client; bill.contractor=from.contractor; bill.imperial=from.imperial; bill.rates=from.rates; bill.list=from.list; bill.discount=from.discount; bill.from=label(from);
+        bill.work=from.work; bill.client=from.client; bill.clientId=from.clientId; bill.contractor=from.contractor; bill.imperial=from.imperial; bill.rates=from.rates; bill.list=from.list; bill.discount=from.discount; bill.from=label(from);
         bill.entries.clear();
         for(Entry entry:from.entries) {
             Entry copy=new Entry(entry.item.copy()); bill.entries.add(copy);
@@ -114,7 +114,7 @@ final class Cobit {
 
     static final class Book {
         final String id; final long created;
-        String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The estimate it was made from. */ from=""; boolean imperial; /** Percent taken off the total; null for none. */ BigDecimal discount;
+        String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The estimate it was made from. */ from="",/** The client in the client list, if they are in it. */ clientId=""; boolean imperial; /** Percent taken off the total; null for none. */ BigDecimal discount;
         final List<Entry> entries=new ArrayList<>();
         Book(String id,long created) { this.id=id; this.created=created; }
         Entry entry(String key) { for(Entry entry:entries) if(entry.item.key.equals(key)) return entry; return null; }
@@ -167,7 +167,11 @@ final class Cobit {
             Sum sum=sum(entry);
             if(sum.amount==null) total.open++; else total.gross=total.gross.add(sum.amount);
         }
-        if(book.discount!=null) total.less=total.gross.multiply(book.discount).divide(new BigDecimal(100),2,RoundingMode.HALF_UP);
+        return less(total,book.discount);
+    }
+    /** Takes the discount off, if there is one. */
+    static Total less(Total total,BigDecimal discount) {
+        if(discount!=null) total.less=total.gross.multiply(discount).divide(new BigDecimal(100),2,RoundingMode.HALF_UP);
         total.amount=total.gross.subtract(total.less);
         return total;
     }
@@ -209,7 +213,8 @@ final class Cobit {
         if(value.compareTo(new BigDecimal(100))>0) throw new IllegalArgumentException("A discount is a percentage from 0 to 100");
         return value.signum()==0?null:value;
     }
-    static String percent(Book book) { return book.discount==null?"":book.discount.stripTrailingZeros().toPlainString(); }
+    static String percent(Book book) { return percent(book.discount); }
+    static String percent(BigDecimal discount) { return discount==null?"":discount.stripTrailingZeros().toPlainString(); }
 
     /** Rupees with Indian separators: 12,34,567.00 */
     static String money(BigDecimal value) {

@@ -29,7 +29,7 @@ final class CobitStore {
     static synchronized CobitStore of(Context context) { if(one==null) one=new CobitStore(context.getApplicationContext()); return one; }
 
     // Each document has an entry of its own: one that is damaged is passed over, kept, and hides no other.
-    private static final String BOOK="book-", LIST="list-", PROFILE="profile", LOGO="logo", TERMS="terms";
+    private static final String BOOK="book-", LIST="list-", PROFILE="profile", LOGO="logo", TERMS="terms", CLIENT="client-", CONTRACT="contract-";
     private final SharedPreferences data;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Set<Runnable> watchers=new CopyOnWriteArraySet<>();
@@ -74,7 +74,7 @@ final class CobitStore {
             book.work=from.getString("work"); book.client=from.getString("client"); book.number=from.getString("number");
             book.contractor=from.getString("contractor"); book.date=from.getString("date"); book.imperial=from.getBoolean("imperial");
             book.rates=from.getString("rates"); book.list=from.getString("list"); book.kind=Cobit.kind(from.optString("kind"))[0];
-            book.status=Cobit.status(from.optString("status"))[0]; book.from=from.optString("from"); book.discount=Cobit.percent(from.optString("discount"));
+            book.status=Cobit.status(from.optString("status"))[0]; book.from=from.optString("from"); book.clientId=from.optString("clientId"); book.discount=Cobit.percent(from.optString("discount"));
             JSONArray entries=from.getJSONArray("entries");
             for(int i=0;i<entries.length();i++) {
                 JSONObject one=entries.getJSONObject(i);
@@ -155,7 +155,9 @@ final class CobitStore {
         Cobit.Book book=book(id);
         if(book==null) return false;
         if(Cobit.locked(book)) throw new Cobit.Finalised();
-        change.accept(book); write(book);
+        String client=book.client; change.accept(book);
+        if(!book.client.equals(client)) book.clientId=clientId(book.client);
+        write(book);
         return true;
     }
     synchronized boolean setStatus(String id,String status) {
@@ -170,6 +172,148 @@ final class CobitStore {
         change.accept(list); write(list);
         return true;
     }
+
+    // Clients
+
+    /** By name. */
+    synchronized List<Client> clients() {
+        List<Client> clients=new ArrayList<>();
+        for(String key:data.getAll().keySet()) if(key.startsWith(CLIENT)) { Client client=client(key.substring(CLIENT.length())); if(client!=null) clients.add(client); }
+        clients.sort((a,b)->a.name().compareToIgnoreCase(b.name()));
+        return clients;
+    }
+    synchronized Client client(String id) { return client(id,data.getString(CLIENT+id,null)); }
+    private static Client client(String id,String text) {
+        if(text==null) return null;
+        try {
+            JSONObject from=new JSONObject(text); Client client=new Client(id,from.getLong("created"));
+            for(String[] field:Client.FIELDS) client.fields.put(field[0],from.optString(field[0]));
+            return client;
+        } catch(JSONException error) { Log.w("Cobit","Could not read a client",error); return null; }
+    }
+    /** The client of this name, or empty if there is none in the list. */
+    synchronized String clientId(String name) { for(Client client:clients()) if(Client.same(client.get("name"),name)) return client.id; return ""; }
+
+    /** Adds a client or changes one. A new name goes into everything of theirs that is not finalised; what already has the name becomes theirs. */
+    synchronized String saveClient(String id,java.util.Map<String,String> typed) {
+        Client client=id.isEmpty()?new Client(id(),System.currentTimeMillis()):client(id);
+        if(client==null) return null;
+        String before=client.get("name"); client.fields.putAll(typed); String name=client.get("name");
+        put(CLIENT+client.id,with(new JSONObject(client.fields),client.created));
+        if(name.isEmpty()) return client.id;
+        for(Cobit.Book book:books()) {
+            boolean theirs=book.clientId.equals(client.id) || book.clientId.isEmpty() && (Client.same(book.client,name) || Client.same(book.client,before));
+            if(!theirs || book.clientId.equals(client.id) && book.client.equals(name)) continue;
+            book.clientId=client.id; if(!Cobit.locked(book)) book.client=name; write(book);
+        }
+        for(Contract contract:contracts()) {
+            boolean theirs=contract.clientId.equals(client.id) || contract.clientId.isEmpty() && (Client.same(contract.get("client"),name) || Client.same(contract.get("client"),before));
+            if(!theirs || contract.clientId.equals(client.id) && contract.get("client").equals(name)) continue;
+            contract.clientId=client.id; if(!contract.locked()) contract.fields.put("client",name); write(contract);
+        }
+        if(!before.isEmpty() && !before.equals(name)) for(Cobit.ItemList list:lists()) if(Client.same(list.client,before)) { list.client=name; write(list); }
+        return client.id;
+    }
+    private static JSONObject with(JSONObject fields,long created) { try { return fields.put("created",created); } catch(JSONException impossible) { throw new IllegalStateException(impossible); } }
+    /** Their bills and contracts keep the name. */
+    synchronized void deleteClient(String id) {
+        for(Cobit.Book book:books()) if(book.clientId.equals(id)) { book.clientId=""; write(book); }
+        for(Contract contract:contracts()) if(contract.clientId.equals(id)) { contract.clientId=""; write(contract); }
+        data.edit().remove(CLIENT+id).commit(); changed();
+    }
+
+    // Contracts
+
+    /** Newest first, the versions of one together with the highest on top. */
+    synchronized List<Contract> contracts() {
+        List<Contract> contracts=new ArrayList<>(); java.util.Map<String,Long> newest=new java.util.HashMap<>();
+        for(String key:data.getAll().keySet()) if(key.startsWith(CONTRACT)) {
+            Contract contract=contract(key.substring(CONTRACT.length()));
+            if(contract!=null) { contracts.add(contract); newest.merge(contract.family,contract.created,Math::max); }
+        }
+        contracts.sort((a,b)->a.family.equals(b.family)?b.version-a.version
+            :newest.get(a.family).equals(newest.get(b.family))?a.family.compareTo(b.family):Long.compare(newest.get(b.family),newest.get(a.family)));
+        return contracts;
+    }
+    synchronized List<Contract> versions(String family) { List<Contract> all=contracts(); all.removeIf(one->!one.family.equals(family)); return all; }
+    /** The levels changed since the version before, or null if this is the first there is. */
+    synchronized List<String> changes(Contract contract) {
+        for(Contract one:versions(contract.family)) if(one.version<contract.version) return contract.changes(one);
+        return null;
+    }
+    synchronized Contract contract(String id) { return contract(id,data.getString(CONTRACT+id,null)); }
+    private static Contract contract(String id,String text) {
+        if(text==null) return null;
+        try {
+            JSONObject from=new JSONObject(text);
+            Contract contract=new Contract(id,from.getString("family"),from.getInt("version"),from.getLong("created"));
+            contract.type=Contract.type(from.getString("type"))[0]; contract.status=Cobit.status(from.getString("status"))[0]; contract.date=from.getString("date"); contract.clientId=from.optString("clientId"); contract.discount=Cobit.percent(from.optString("discount")); contract.from=from.optString("from");
+            JSONObject fields=from.getJSONObject("fields"); for(String[] field:Contract.FIELDS) contract.fields.put(field[0],fields.optString(field[0]));
+            JSONArray lines=from.getJSONArray("lines"),materials=from.getJSONArray("materials"),clauses=from.getJSONArray("clauses");
+            for(int i=0;i<lines.length();i++) { JSONObject one=lines.getJSONObject(i); contract.lines.add(new Contract.Line(item(one.getJSONObject("item")),Contract.quantity(one.getString("quantity")))); }
+            for(int i=0;i<materials.length();i++) { JSONObject one=materials.getJSONObject(i); contract.materials.add(new Contract.Material(one.getString("id"),one.getString("name"),one.getString("grade"),one.getBoolean("byClient"))); }
+            for(int i=0;i<clauses.length();i++) { JSONObject one=clauses.getJSONObject(i); contract.clauses.add(new Contract.Clause(one.getString("id"),one.getString("title"),one.getString("text"))); }
+            return contract;
+        } catch(JSONException | IllegalArgumentException error) { Log.w("Cobit","Could not read a contract",error); return null; }
+    }
+    private void write(Contract contract) {
+        try {
+            JSONArray lines=new JSONArray(),materials=new JSONArray(),clauses=new JSONArray();
+            for(Contract.Line one:contract.lines) lines.put(new JSONObject().put("item",json(one.item)).put("quantity",one.quantity==null?"":one.quantity.toPlainString()));
+            for(Contract.Material one:contract.materials) materials.put(new JSONObject().put("id",one.id).put("name",one.name).put("grade",one.grade).put("byClient",one.byClient));
+            for(Contract.Clause one:contract.clauses) clauses.put(new JSONObject().put("id",one.id).put("title",one.title).put("text",one.text));
+            put(CONTRACT+contract.id,new JSONObject().put("created",contract.created).put("family",contract.family).put("version",contract.version).put("type",contract.type).put("status",contract.status).put("date",contract.date)
+                .put("clientId",contract.clientId).put("discount",Cobit.percent(contract.discount)).put("from",contract.from).put("fields",new JSONObject(contract.fields)).put("lines",lines).put("materials",materials).put("clauses",clauses));
+        } catch(JSONException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    /** A new contract with the usual materials and terms of its type; with the work and quantities of an estimate, if one is named. */
+    synchronized Contract addContract(String type,String estimate) {
+        String id=id(); Contract contract=new Contract(id,id,1,System.currentTimeMillis());
+        contract.type=Contract.type(type)[0]; contract.template(CobitStore::id); contract.date=LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString();
+        int number=0;
+        for(Contract other:contracts()) if(Cobit.year(other.date).equals(Cobit.year(contract.date)) && other.get("number").matches("\\d{1,8}")) number=Math.max(number,Integer.parseInt(other.get("number")));
+        contract.fields.put("number",String.valueOf(number+1));
+        Cobit.Book from=estimate.isEmpty()?null:book(estimate);
+        if(from!=null) {
+            contract.from=Cobit.label(from); contract.discount=from.discount; contract.fields.put("work",from.work); contract.fields.put("client",from.client); contract.clientId=from.clientId; fill(contract);
+            for(Cobit.Entry entry:from.entries) { Cobit.Sum sum=Cobit.sum(entry); contract.lines.add(new Contract.Line(entry.item.copy(),sum.wrong>0 || sum.quantity.signum()<=0?null:sum.quantity)); }
+        }
+        write(contract);
+        return contract;
+    }
+    /** Puts the address and registration of its client into a contract that has none. */
+    private void fill(Contract contract) {
+        Client client=contract.clientId.isEmpty()?null:client(contract.clientId); if(client==null) return;
+        for(String field:new String[]{"address","registration"}) if(contract.get(field).isEmpty()) contract.fields.put(field,client.get(field));
+    }
+    /** False if it is gone. A finalised one is not changed, but can have a next version. */
+    synchronized boolean editContract(String id,Consumer<Contract> change) {
+        Contract contract=contract(id); if(contract==null) return false;
+        if(contract.locked()) throw new Cobit.Finalised();
+        String client=contract.get("client"),address=contract.get("address"),registration=contract.get("registration"); change.accept(contract);
+        if(!contract.get("client").equals(client)) {
+            // Another client does not live at the address of the first.
+            if(contract.get("address").equals(address)) contract.fields.put("address","");
+            if(contract.get("registration").equals(registration)) contract.fields.put("registration","");
+            contract.clientId=clientId(contract.get("client")); fill(contract);
+        }
+        write(contract);
+        return true;
+    }
+    synchronized boolean setContractStatus(String id,String status) {
+        Contract contract=contract(id); if(contract==null) return false;
+        contract.status=Cobit.status(status)[0]; write(contract);
+        return true;
+    }
+    /** The next version of this contract, as a draft. Null if it is gone. */
+    synchronized Contract nextVersion(String id) {
+        Contract contract=contract(id); if(contract==null) return null;
+        Contract next=new Contract(id(),contract.family,versions(contract.family).get(0).version+1,System.currentTimeMillis()); next.take(contract);
+        write(next);
+        return next;
+    }
+    synchronized void deleteContract(String id) { data.edit().remove(CONTRACT+id).commit(); changed(); }
 
     /** Every field of Cobit.PROFILE, empty if not filled in. Until there is a profile, the name on the latest bill serves. */
     synchronized java.util.Map<String,String> profile() {
@@ -228,8 +372,10 @@ final class CobitStore {
     /** Puts these in place of every bill, list and the profile. Changes nothing if any of them is not a document. */
     synchronized boolean replace(JSONObject documents) throws JSONException {
         SharedPreferences.Editor edit=data.edit();
-        // A backup without a profile, a logo or terms leaves the ones here alone.
-        for(String key:data.getAll().keySet()) if(document(key) && (key.startsWith(BOOK) || key.startsWith(LIST) || documents.has(key))) edit.remove(key);
+        boolean clients=false,contracts=false;
+        for(java.util.Iterator<String> keys=documents.keys();keys.hasNext();) { String key=keys.next(); clients|=key.startsWith(CLIENT); contracts|=key.startsWith(CONTRACT); }
+        // A backup without a profile, a logo, terms, clients or contracts leaves the ones here alone.
+        for(String key:data.getAll().keySet()) if(document(key) && (key.startsWith(BOOK) || key.startsWith(LIST) || key.startsWith(CLIENT) && clients || key.startsWith(CONTRACT) && contracts || documents.has(key))) edit.remove(key);
         for(java.util.Iterator<String> keys=documents.keys();keys.hasNext();) {
             String key=keys.next(); Object text=documents.get(key);
             if(!document(key) || !(text instanceof String)) return false;
@@ -244,9 +390,11 @@ final class CobitStore {
         if(!document(key)) return "";
         if(key.startsWith(BOOK)) { Cobit.Book book=book(key.substring(BOOK.length()),text); return book==null?"damaged":Cobit.estimate(book)?"estimate":"bill"; }
         if(key.startsWith(LIST)) return list(key.substring(LIST.length()),text)==null?"damaged":"list";
+        if(key.startsWith(CLIENT)) return client(key.substring(CLIENT.length()),text)==null?"damaged":"client";
+        if(key.startsWith(CONTRACT)) return contract(key.substring(CONTRACT.length()),text)==null?"damaged":"contract";
         return "company";
     }
-    private static boolean document(String key) { return key.startsWith(BOOK) || key.startsWith(LIST) || key.equals(PROFILE) || key.equals(LOGO) || key.equals(TERMS); }
+    private static boolean document(String key) { return key.startsWith(BOOK) || key.startsWith(LIST) || key.startsWith(CLIENT) || key.startsWith(CONTRACT) || key.equals(PROFILE) || key.equals(LOGO) || key.equals(TERMS); }
 
     private void changed() { change++; for(Runnable watcher:watchers) main.post(watcher); }
 
@@ -259,7 +407,7 @@ final class CobitStore {
                 entries.put(new JSONObject().put("item",json(entry.item)).put("rows",rows));
             }
             put(BOOK+book.id,new JSONObject().put("created",book.created).put("work",book.work).put("client",book.client).put("number",book.number)
-                .put("contractor",book.contractor).put("date",book.date).put("imperial",book.imperial).put("rates",book.rates).put("list",book.list).put("kind",book.kind).put("status",book.status).put("from",book.from).put("discount",Cobit.percent(book)).put("entries",entries));
+                .put("contractor",book.contractor).put("date",book.date).put("imperial",book.imperial).put("rates",book.rates).put("list",book.list).put("kind",book.kind).put("status",book.status).put("from",book.from).put("clientId",book.clientId).put("discount",Cobit.percent(book)).put("entries",entries));
         } catch(JSONException impossible) { throw new IllegalStateException(impossible); }
     }
     private void write(Cobit.ItemList list) {

@@ -16,6 +16,7 @@ public final class CobitTest {
     }
     private static void refused(Runnable task) { try { task.run(); } catch(IllegalArgumentException | ArithmeticException expected) { return; } throw new AssertionError("Was accepted"); }
 
+    private static Client client() { Client one=new Client("c",0); one.fields.put("address","Road"); one.fields.put("registration","29X"); return one; }
     public static void main(String[] args) {
         // Two walls less a door, in feet.
         Cobit.Entry wall=entry("sq ft","45.50",feet("Wall","2","10'6\"","9",""),feet("Door","-1","3","7",""));
@@ -81,6 +82,21 @@ public final class CobitTest {
         Cobit.convert(estimate,bill,false,()->"none"); is(1,bill.entries.size()); is(0,bill.entries.get(0).rows.size());
         is(null,Cobit.percent("0")); is(null,Cobit.percent("")); is("100",Cobit.percent("100")); is("2.5",Cobit.percent("2.5")); refused(()->Cobit.percent("100.01")); refused(()->Cobit.percent("-5")); refused(()->Cobit.percent("five"));
         is("Draft",Cobit.status("")[1]); is(false,Cobit.locked(bill)); bill.status="final"; is(true,Cobit.locked(bill));
+        // Every type of contract starts complete; a version is a copy of its own, and says which levels it changes.
+        for(String[] type:Contract.TYPES) {
+            Contract deal=new Contract("k","k",1,0); deal.type=type[0]; deal.template(()->"t"+(++made[0]));
+            is(20,deal.clauses.size()); is(6,deal.materials.size()); is("",deal.value());
+            for(Contract.Clause clause:deal.clauses) is(false,clause.title.isEmpty() || clause.text.isEmpty());
+        }
+        Contract first=new Contract("k","k",1,0),second=new Contract("m","k",2,0); first.template(()->"t"+(++made[0])); first.discount=Cobit.percent("5"); first.status="final";
+        Cobit.Item brick=new Cobit.Item("brick"); brick.name="Brickwork"; brick.unit="cu ft"; brick.rate=Cobit.rate("280");
+        first.lines.add(new Contract.Line(brick,Contract.quantity("93.75"))); first.lines.add(new Contract.Line(brick.copy(),null));
+        is("26250.00",first.total().gross); is("1312.50",first.total().less); is("24937.50",first.total().amount);
+        second.take(first); is(false,second.locked()); is("[]",second.changes(first).toString());
+        second.lines.get(0).item.rate=Cobit.rate("300"); is("280.00",Cobit.money(first.lines.get(0).item.rate)); is("[Rates]",second.changes(first).toString());
+        second.materials.get(0).byClient^=true; second.clauses.get(3).text="New"; second.fields.put("site","Hospet"); is("[Client, Rates, Materials, Terms]",second.changes(first).toString()); is(false,first.clauses.get(3).text.equals("New"));
+        is(null,Contract.quantity(" ")); is("1250.5",Contract.quantity("1,250.5")); refused(()->Contract.quantity("-1")); refused(()->Contract.quantity("two")); refused(()->Contract.quantity("1.2345"));
+        is("Name\nRoad\nGSTIN / PAN 29X",Client.block("Name",client())); is("Name",Client.block("Name",null));
         System.out.println("CobitTest passed");
     }
 }

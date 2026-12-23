@@ -8,22 +8,23 @@ import android.view.HapticFeedbackConstants;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.math.BigDecimal;
 import java.util.function.Consumer;
 
-/** The discount of a bill or an estimate, full screen like the other figures: what it comes to at the left, the number keys at the right. */
+/** The discount of a bill, an estimate or a contract, full screen like the other figures: what it comes to at the left, the number keys at the right. */
 final class DiscountEditor {
     private final Activity activity;
-    private final Cobit.Book book;
+    private final BigDecimal gross;
     private final TextView percent,before,less,after;
     private String typed;
     /** Until a key is pressed, typing replaces the discount that was there. */
     private boolean fresh=true;
 
-    /** Works on this copy of the bill; `save` gets the percentage as typed. */
-    static void show(Activity activity,Cobit.Book book,Consumer<String> save) { new DiscountEditor(activity,book).open(save); }
+    /** The amount before the discount, and the discount there is; `save` gets the percentage as typed. */
+    static void show(Activity activity,BigDecimal gross,BigDecimal discount,Consumer<String> save) { new DiscountEditor(activity,gross,discount).open(save); }
 
-    private DiscountEditor(Activity activity,Cobit.Book book) {
-        this.activity=activity; this.book=book; typed=Cobit.percent(book);
+    private DiscountEditor(Activity activity,BigDecimal gross,BigDecimal discount) {
+        this.activity=activity; this.gross=gross; typed=Cobit.percent(discount);
         percent=label(Type.HEADLINE,Md.ON_SURFACE,600); before=label(Type.TITLE,Md.ON_SURFACE,500); less=label(Type.TITLE,Md.ON_SURFACE,500); after=label(Type.HEADLINE,Md.ON_SURFACE,600);
     }
 
@@ -62,7 +63,7 @@ final class DiscountEditor {
         typed=next; fresh=false; show();
     }
     private void show() {
-        book.discount=Cobit.percent(typed); Cobit.Total total=Cobit.total(book);
+        Cobit.Total total=new Cobit.Total(); total.gross=gross; Cobit.less(total,Cobit.percent(typed));
         percent.setText(typed.isEmpty()?"0 %":typed+" %"); percent.setTextColor(typed.isEmpty()?Md.OUTLINE:Md.ON_SURFACE);
         before.setText("₹ "+Cobit.money(total.gross)); less.setText("− ₹ "+Cobit.money(total.less)); after.setText("₹ "+Cobit.money(total.amount));
     }

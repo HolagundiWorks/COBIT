@@ -11,14 +11,17 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.function.Consumer;
 
-/** A full-screen page of Material text fields in at most two rows, over ARLU's own keyboard. */
+/** A full-screen page of Material text fields in at most two rows, or a short one over a long one, above ARLU's own keyboard. */
 final class FormEditor {
     private FormEditor() { }
 
-    static void show(Activity activity,String title,String[] names,String[] values,Consumer<String[]> save) {
+    static void show(Activity activity,String title,String[] names,String[] values,Consumer<String[]> save) { show(activity,title,names,values,false,null,null,save); }
+
+    /** With `tall`, every field has a line of its own and the last one is for a paragraph. `other` is one more button, which gets the fields to fill in. */
+    static void show(Activity activity,String title,String[] names,String[] values,boolean tall,String other,Consumer<EditText[]> fill,Consumer<String[]> save) {
         EditText[] fields=new EditText[names.length];
         LinearLayout body=new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL);
-        int across=names.length>4?3:Math.min(2,names.length);
+        int across=tall?1:names.length>4?3:Math.min(2,names.length);
         LinearLayout line=null;
         for(int i=0;i<names.length;i++) {
             if(i%across==0) { line=new LinearLayout(activity); body.addView(line,new LinearLayout.LayoutParams(-1,-2)); }
@@ -27,8 +30,11 @@ final class FormEditor {
             float corner=dp(activity,Md.CORNER); box.setBoxCornerRadii(corner,corner,corner,corner);
             TextInputEditText field=new TextInputEditText(box.getContext());
             field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); field.setShowSoftInputOnFocus(false);
-            field.setSingleLine(true); field.setTextSize(Type.TITLE); field.setTypeface(Md.font(500)); field.setText(values[i]); field.setSelection(field.length());
-            field.setPadding(dp(activity,14),dp(activity,13),dp(activity,14),dp(activity,13));
+            boolean paragraph=tall && i==names.length-1;
+            if(paragraph) { field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_FLAG_MULTI_LINE); field.setMinLines(names.length==1?5:4); field.setMaxLines(names.length==1?5:4); field.setGravity(android.view.Gravity.TOP); }
+            else field.setSingleLine(true);
+            field.setTextSize(paragraph?Type.HEADER:Type.TITLE); field.setTypeface(Md.font(500)); field.setText(values[i]); field.setSelection(field.length());
+            int high=dp(activity,tall?9:13); field.setPadding(dp(activity,14),high,dp(activity,14),high);
             box.addView(field,new LinearLayout.LayoutParams(-1,-2)); fields[i]=field;
             LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1); size.setMargins(i%across==0?0:dp(activity,Md.GAP),0,0,dp(activity,6));
             line.addView(box,size);
@@ -44,11 +50,14 @@ final class FormEditor {
         }
         body.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1));
         body.addView(keyboard,new LinearLayout.LayoutParams(-1,dp(activity,TextKeyboard.HEIGHT)));
-        Popup.page(activity,title,body,Popup.close("Close"),Popup.run("Save",Popup.FILLED,()->{
+        java.util.List<Popup.Action> actions=new java.util.ArrayList<>(); actions.add(Popup.close("Close"));
+        if(other!=null) actions.add(new Popup.Action(other,Popup.TONAL,()->{ fill.accept(fields); return false; }));
+        actions.add(Popup.run("Save",Popup.FILLED,()->{
             String[] typed=new String[fields.length];
             for(int i=0;i<typed.length;i++) typed[i]=fields[i].getText().toString().trim();
             save.accept(typed);
         }));
+        Popup.page(activity,title,body,actions.toArray(new Popup.Action[0]));
         fields[0].requestFocus(); fields[0].setSelection(fields[0].length());
         keyboard.follow();
     }

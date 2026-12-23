@@ -107,6 +107,9 @@ textarea{display:block;width:100%;min-height:128px;padding:11px 16px;border:0;bo
 .note.info{border-color:#4589ff66;border-left-color:var(--info)} .note.info>svg{fill:var(--info)}
 .head .state,.toolbar .year{width:auto} .tile .off{margin-left:auto} .tile .off input{width:96px;text-align:right;background-color:var(--field-2)} .tile .off+div{margin-left:0;min-width:200px}
 #about{max-width:1312px;margin:0 auto;padding:0 16px 16px;font-size:12px;line-height:16px;color:var(--helper)} #about a{color:var(--link)}
+/* Tabs, line; a clause of a contract */
+.tabs{display:flex;border-bottom:1px solid var(--border-subtle);overflow:auto hidden} .tabs button{height:40px;padding:0 16px;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-2);cursor:pointer;white-space:nowrap} .tabs button:hover{border-bottom-color:var(--border-strong);color:var(--text)} .tabs button[aria-selected=true]{border-bottom-color:var(--border-interactive);color:var(--text);font-weight:600}
+.clause{display:grid;grid-template-columns:24px 1fr 32px;gap:8px;align-items:start;padding:12px 8px 12px 16px;border-bottom:1px solid var(--border-subtle)} .clause:last-child{border:0} .clause>span{line-height:32px;color:var(--text-2)} .clause input{font-weight:600} .clause textarea{min-height:64px;margin-top:4px;padding:6px 16px} .clause input,.clause textarea{background-color:transparent;border-bottom-color:transparent} .clause :is(input,textarea):is(:hover,:focus){background-color:var(--layer-hover)}
 /* File uploader */
 .upload strong{font-weight:600} .upload p{margin:2px 0 8px} .upload>div{display:flex;align-items:stretch;gap:8px} .upload .btn{height:auto} .drop{flex:1;min-height:64px;padding:16px;border:1px dashed var(--border-strong);border-radius:var(--radius);background:none;color:var(--link);text-align:left;cursor:pointer} .drop:hover{color:var(--link-hover);text-decoration:underline} .drop.over{outline:2px solid var(--focus);outline-offset:-2px}
 .paper{display:flex;align-items:center;padding:8px 12px;border-radius:var(--radius);background:#fff} .paper img{display:block;max-width:180px;max-height:64px}
@@ -127,13 +130,14 @@ textarea{display:block;width:100%;min-height:128px;padding:11px 16px;border:0;bo
 <nav id="nav" aria-label="COBIT"></nav><span id="status"></span>
 </header>
 <main id="page" tabindex="-1" style="outline:0"></main>
+<datalist id="clients"></datalist>
 <div id="about"></div>
 <div id="toast"></div>
 <dialog id="ask"></dialog>
 <script>
 'use strict';
 const page=document.getElementById('page'),status=document.getElementById('status'),ask=document.getElementById('ask');
-let state=null,book=null,view={tab:'bills'},seen=0,busy=0,queue=Promise.resolve();
+let state=null,book=null,contract=null,view={tab:'bills'},seen=0,busy=0,queue=Promise.resolve();
 // A row being added has a token until the phone gives it an id.
 const ids={},blank={};
 let tokens=0;
@@ -220,7 +224,9 @@ async function load(){
   const next=await call('/api/state');
   let open=null;
   if(view.book){try{open=await call('/api/book?id='+encodeURIComponent(view.book))}catch(error){if(error.lost||error.quiet)throw error;view={tab:view.tab}}}
-  state=next;seen=next.change;book=open;draw();
+  let agreed=null;
+  if(view.contract){try{agreed=await call('/api/contract?id='+encodeURIComponent(view.contract))}catch(error){if(error.lost||error.quiet)throw error;view={tab:view.tab}}}
+  state=next;seen=next.change;book=open;contract=agreed;draw();
 }
 async function go(to){view=to;fresh();document.getElementById('toast').replaceChildren();scrollTo(0,0);try{await load()}catch(error){if(!error.quiet)toast(error.message,true)}}
 
@@ -229,7 +235,7 @@ function draw(){
   const typed=[...page.querySelectorAll('[data-key]')].filter(field=>field.value!==field.dataset.saved).map(field=>[real(field.dataset.key),field.value,field.classList.contains('bad')]);
   const here=document.activeElement,key=here&&here.dataset&&here.dataset.key,from=key&&here.selectionStart,to=key&&here.selectionEnd;
   shell();
-  page.replaceChildren(...(book?bill():view.list&&state.lists.some(list=>list.id===view.list)?items(state.lists.find(list=>list.id===view.list)):tabs()));
+  page.replaceChildren(...(book?bill():contract?agreement():view.client&&state.clients.some(one=>one.id===view.client)?person(state.clients.find(one=>one.id===view.client)):view.list&&state.lists.some(list=>list.id===view.list)?items(state.lists.find(list=>list.id===view.list)):tabs()));
   const at=name=>page.querySelector('[data-key="'+CSS.escape(name)+'"]');
   for(const [name,value] of sent){const field=at(real(name));if(field)field.value=field.dataset.saved=value}
   for(const [name,value,bad] of typed){const field=at(name);if(field){field.value=value;field.classList.toggle('bad',bad)}}
@@ -237,7 +243,7 @@ function draw(){
 }
 
 function pair(){
-  book=null;state=null;status.textContent='';shell();
+  book=null;contract=null;state=null;status.textContent='';shell();
   const code=el('input',{inputmode:'numeric',autocomplete:'off',maxlength:7,placeholder:'000 000'}),wrong=el('span',{class:'wrong',role:'alert'});
   const send=async()=>{try{await call('/api/pair',{code:code.value.replace(/\D/g,'')});await load()}catch(error){if(!error.quiet){wrong.textContent=error.message;code.classList.add('bad')}code.select()}};
   code.addEventListener('keydown',event=>{if(event.key==='Enter')send()});
@@ -289,8 +295,9 @@ const finder=hint=>{const input=el('input',{type:'text',placeholder:hint,'aria-l
   return el('div',{class:'search'},icon('search'),input)};
 
 function shell(){
+  document.getElementById('clients').replaceChildren(...(state?state.clients.map(one=>el('option',{value:one.fields.name})):[]));
   document.getElementById('about').replaceChildren(...(state?['COBIT '+state.version+' \u00b7 Contractor Billing Tool \u00b7 Developed by ',el('a',{href:state.site,target:'_blank',rel:'noopener noreferrer'},state.developer)]:[]));
-  document.getElementById('nav').replaceChildren(...(state?[['Bills','bills'],['Estimates','estimates'],['Item lists','lists'],['Contractor','profile']].map(([name,tab])=>
+  document.getElementById('nav').replaceChildren(...(state?[['Bills','bills'],['Estimates','estimates'],['Contracts','contracts'],['Item lists','lists'],['Clients','clients'],['Contractor','profile']].map(([name,tab])=>
     el('button',{'aria-current':view.tab===tab?'page':null,onclick:()=>go({tab})},name)):[]));
 }
 
@@ -328,7 +335,7 @@ const some=(count,one)=>count+' '+one+(count===1?'':'s');
 
 function newBill(estimate){
   const word=estimate?'estimate':'bill';
-  const work=el('input',{autocomplete:'off'}),client=el('input',{autocomplete:'off'}),kind=el('select',{},state.kinds.map(one=>el('option',{value:one.kind},one.name))),list=el('select',{},el('option',{value:''},state.lists.length?'Choose later':'No item lists yet'),state.lists.map((one,i)=>el('option',{value:one.id,selected:i===0},one.title)));
+  const work=el('input',{autocomplete:'off'}),client=el('input',{autocomplete:'off',list:'clients'}),kind=el('select',{},state.kinds.map(one=>el('option',{value:one.kind},one.name))),list=el('select',{},el('option',{value:''},state.lists.length?'Choose later':'No item lists yet'),state.lists.map((one,i)=>el('option',{value:one.id,selected:i===0},one.title)));
   modal(estimate?'Estimates':'Bills','New '+word,grid(cell(16,8,labelled('Name of work',work)),cell(16,8,labelled('Client',client)),...(estimate?[]:[cell(16,8,labelled('Type of bill',kind))]),cell(16,8,labelled('Rates from',list))),['Cancel','secondary'],['Create '+word,'primary',()=>{
     const values={work:work.value.trim(),client:client.value.trim(),kind:estimate?'':kind.value},rates=list.value;let id;
     act({act:'newBook',estimate:!!estimate},made=>{id=made.id}).then(async()=>{
@@ -358,7 +365,7 @@ function quotation(list){
   if(!list.items.length)return toast('This list has no items yet.',true);
   const open=list.items.filter(item=>!item.rate).length;
   if(open)return toast(some(open,'item')+(open===1?' has':' have')+' no rate. Set it before you quote.',true);
-  const work=el('input',{autocomplete:'off',value:list.work}),client=el('input',{autocomplete:'off',value:list.client}),number=el('input',{autocomplete:'off',value:list.number}),terms=termsBox();
+  const work=el('input',{autocomplete:'off',value:list.work}),client=el('input',{autocomplete:'off',list:'clients',value:list.client}),number=el('input',{autocomplete:'off',value:list.number}),terms=termsBox();
   const make=async then=>{
     let file;
     try{await act({act:'terms',value:terms.value});await act({act:'quotation',id:list.id,work:work.value,client:client.value,number:number.value},made=>{file=made.file});if(await fetched('/quotation?id='+encodeURIComponent(list.id),file)&&then)then(file)}catch(error){}
@@ -373,7 +380,7 @@ function restore(){
     try{
       if(from.size>20*1024*1024)throw new Error('That file is too large for a backup.');
       const file=await from.text(),found=await call('/api/do',{act:'checkBackup',file});
-      sure('Restore this backup?','It has '+found.contents+', from '+found.made.replace('T',' ')+'. It takes the place of everything on the phone, of which a copy is saved in the phone\u2019s Downloads/COBIT first.','Restore',()=>run({act:'restore',file},()=>toast('Backup restored.')));
+      sure('Restore this backup?','It has '+found.contents+', from '+found.made.replace('T',' ')+'. It takes the place of what is on the phone, of which a copy is saved in the phone\u2019s Downloads/COBIT first.','Restore',()=>run({act:'restore',file},()=>toast('Backup restored.')));
     }catch(error){if(!error.quiet)toast(error.message,true)}
   }});
   pick.click();
@@ -411,6 +418,8 @@ function tabs(){
   if(view.tab==='profile')return [el('div',{class:'stack'},el('div',{class:'head',style:'max-width:800px'},el('div',{},el('h1',{},'Contractor'),el('p',{},'Printed at the top of every bill. Leave out what you do not need.')),button('Restore','ghost',restore),button('Back up','tertiary',()=>fetched('/backup',''),'download')),
     el('div',{class:'stack',style:'max-width:800px'},uploader(),grid(...state.profile.map(one=>cell(one.field==='name'||one.field==='address'?16:8,one.field==='name'||one.field==='address'?8:4,labelled(one.label,field('profile/'+one.field,one.value,input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'profile',field:one.field,value:input.value})))))),
     labelled('Quotation terms and conditions, one on each line',(()=>{const box=termsBox({'data-key':'profile/terms','data-saved':state.terms});box.addEventListener('blur',()=>{if(box.value!==box.dataset.saved)store(Object.assign([box],{changed:box.dataset.key}),{act:'terms',value:box.value})});return box})())))];
+  if(view.tab==='contracts')return contracts();
+  if(view.tab==='clients')return clients();
   if(view.tab==='bills'||view.tab==='estimates')return books(view.tab==='estimates');
   if(!state.lists.length)return [empty('Make your first item list','It holds your items of work and their rates. Bills take both from it.',button('New item list','primary',newList,'add'))];
   return listing({title:'Item lists',about:'Items of work with their rates. A new version leaves the earlier one as it is.',hint:'Search item lists',add:'New item list',make:newList,rows:state.lists,
@@ -425,7 +434,7 @@ function books(estimate){
     if(!all.length)return [state.lists.length?empty('Make your first bill','Measure the work, and the amounts follow from your rates.',button('New bill','primary',newBill,'add'))
       :empty('Start with an item list','It holds your items of work and their rates. Bills take both from it.',button('New item list','primary',newList,'add'))];
     return listing({title:estimate?'Estimates':'Bills',about:estimate?'What the work is likely to cost, excluding taxes':'Measurement books and their amounts, excluding taxes',hint:estimate?'Search estimates':'Search bills',add:estimate?'New estimate':'New bill',make:()=>newBill(estimate),rows:all.filter(one=>!year||one.year===year),filter,
-      name:one=>one.work||one.label,words:one=>[one.work,one.client,one.label,one.date,state.statuses[one.status]].join(' '),to:one=>({tab:estimate?'estimates':'bills',book:one.id}),choices:one=>estimate?[['Make a bill',()=>convert(one)]]:[],drop:rows=>dropBills(rows),
+      name:one=>one.work||one.label,words:one=>[one.work,one.client,one.label,one.date,state.statuses[one.status]].join(' '),to:one=>({tab:estimate?'estimates':'bills',book:one.id}),choices:one=>estimate?[['Make a bill',()=>convert(one)],['Make a contract',()=>newContract(one)]]:[],drop:rows=>dropBills(rows),
       columns:[{name:'Work',wide:'auto',show:one=>one.work||one.label,by:one=>one.work||one.label},{name:'Client',wide:'18%',show:one=>one.client,by:one=>one.client},
         {name:estimate?'Estimate':'Bill',wide:'13%',show:one=>one.label,by:one=>String(one.number)},{name:'Date',wide:'12%',show:one=>one.date,by:one=>Date.parse(one.date)||0},
         {name:'Status',wide:'15%',show:one=>state_tag(one),by:one=>Object.keys(state.statuses).indexOf(one.status)},
@@ -435,10 +444,12 @@ const state_tag=one=>el('span',{class:'tag '+one.status},state.statuses[one.stat
 
 /** A field that is stored when it is left. */
 function field(key,value,save,props){
-  const input=el('input',Object.assign({'data-key':key,'data-saved':value,value,autocomplete:'off'},props));
+  const input=el(props&&props.rows?'textarea':'input',Object.assign({'data-key':key,'data-saved':value,value,autocomplete:'off'},props));
+  // A paragraph takes its text from inside, and Enter for itself.
+  if(props&&props.rows)input.value=value;
   input.addEventListener('blur',()=>{if(input.value!==input.dataset.saved)save(input)});
   input.addEventListener('keydown',event=>{
-    if(event.key==='Enter'){const all=[...page.querySelectorAll('input[data-key]')];(all[all.indexOf(input)+1]||input).focus();if(document.activeElement===input)input.blur()}
+    if(event.key==='Enter'&&!(props&&props.rows)){const all=[...page.querySelectorAll('input[data-key]')];(all[all.indexOf(input)+1]||input).focus();if(document.activeElement===input)input.blur()}
     if(event.key==='Escape'){input.value=input.dataset.saved==='\u0000'?'':input.dataset.saved;input.classList.remove('bad');input.blur()}
   });
   return input;
@@ -470,7 +481,7 @@ function addItems(id,from,left){
 
 function bill(){
   const id=book.id,estimate=book.estimate,locked=book.status==='final',word=estimate?'Estimate':'Bill';
-  const text=(name,hint,type)=>labelled(hint,field('bill/'+name,book[name],input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'bookField',id,field:name,value:input.value}),{type:type||'text'}));
+  const text=(name,hint,type)=>labelled(hint,field('bill/'+name,book[name],input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'bookField',id,field:name,value:input.value}),{type:type||'text',list:name==='client'?'clients':null}));
   const list=el('select',{onchange:()=>{if(list.value)run({act:'apply',id,list:list.value},done=>toast(done.missing?done.missing+(done.missing===1?' item is':' items are')+' not in '+done.title+' and kept the old rate.':'Rates of '+done.title+' applied.'))}},
     state.lists.some(one=>one.id===book.list)?null:el('option',{value:''},book.rates||'Choose rates'),state.lists.map(one=>el('option',{value:one.id,selected:one.id===book.list},one.title)));
   const kind=el('select',{onchange:()=>run({act:'bookField',id,field:'kind',value:kind.value})},state.kinds.map(one=>el('option',{value:one.kind,selected:one.kind===book.kind},one.name)));
@@ -494,7 +505,7 @@ function bill(){
   const rates=labelled('Rates from',list);rates.classList.add('inline');
   const stack=el('div',{class:'stack'},
     headed(estimate?'Estimates':'Bills',view.tab,book.work||book.label,stage,button('Download PDF','tertiary',pdf,'download'),button('Share on WhatsApp',estimate?'tertiary':'primary',whatsapp,'arrow'),estimate?button('Make bill','primary',()=>convert(book),'add'):null,
-      more('Options for this '+word.toLowerCase(),'bill',[['Delete '+word.toLowerCase(),()=>dropBills([book],()=>{fresh();view={tab:view.tab}}),true]])),
+      more('Options for this '+word.toLowerCase(),'bill',[...estimate?[['Make a contract',()=>newContract(book)]]:[],['Delete '+word.toLowerCase(),()=>dropBills([book],()=>{fresh();view={tab:view.tab}}),true]])),
     locked?note('info','Finalised.','To edit it, set its status back to '+state.statuses.draft+' or '+state.statuses.processing+'.'):null,
     grid(cell(estimate?6:5,8,text('work','Name of work')),cell(estimate?5:3,4,text('client','Client')),estimate?null:cell(3,4,labelled('Type of bill',kind)),cell(2,4,text('number',word+' no.')),cell(3,4,text('date',word+' date','date'))),
     book.open?note('warning',some(book.open,'item')+(estimate?' not priced.':' not billed.'),'Check the rate and the measurements.'):null,
@@ -506,6 +517,126 @@ function bill(){
       el('div',{},el('p',{},book.discount?'\u20b9 '+book.gross+' less \u20b9 '+book.less:estimate?'Estimated, excluding taxes':'Total excluding taxes'),el('b',{},'₹ '+book.total),book.discount?el('p',{},'Net, excluding taxes'):null)));
   if(locked)for(const one of stack.querySelectorAll('.grid input,.grid select,.table input,.table select,.table button,.tile input'))one.disabled=true;
   return [stack];
+}
+
+// Clients
+
+const fieldsOf=one=>[one.fields.person,one.fields.phone,one.fields.email].filter(Boolean).join(' \u00b7 ');
+function newClient(){
+  const inputs=state.clientFields.map(one=>[one.field,el('input',{autocomplete:'off'}),one.label]);
+  modal('Clients','New client',grid(...inputs.map(([name,input,label])=>cell(name==='name'||name==='address'?16:8,name==='name'||name==='address'?8:4,labelled(label,input)))),['Cancel','secondary'],['Add client','primary',()=>{
+    if(!inputs[0][1].value.trim()){toast('A client needs a name.',true);return false}
+    run({act:'client',fields:Object.fromEntries(inputs.map(([name,input])=>[name,input.value]))},()=>toast('Client added.'));
+  }]);
+}
+const dropClients=(rows,then)=>sure(rows.length===1?'Delete '+rows[0].fields.name+'?':'Delete '+rows.length+' clients?','Their bills, estimates and contracts stay, with the name on them.','Delete',()=>{if(then)then();drop(rows,'deleteClient',some(rows.length,'client')+' deleted')});
+const madeFor=one=>[...state.books,...state.contracts].filter(paper=>paper.clientId===one.id);
+function clients(){
+  if(!state.clients.length)return [empty('Add your first client','Their name, address and GSTIN then go on what you make for them.',button('New client','primary',newClient,'add'))];
+  return listing({title:'Clients',about:'Who you work for, and what you made for them',hint:'Search clients',add:'New client',make:newClient,rows:state.clients,name:one=>one.fields.name,words:one=>Object.values(one.fields).join(' '),
+    to:one=>({tab:'clients',client:one.id}),choices:()=>[],drop:rows=>dropClients(rows),
+    columns:[{name:'Client',wide:'auto',show:one=>one.fields.name,by:one=>one.fields.name},{name:'Contact',wide:'34%',show:fieldsOf,by:fieldsOf},{name:'GSTIN or PAN',wide:'20%',show:one=>one.fields.registration,by:one=>one.fields.registration},
+      {name:'Documents',wide:'14%',look:'n',show:one=>madeFor(one).length,by:one=>madeFor(one).length}]});
+}
+function person(one){
+  const papers=madeFor(one);
+  const body=el('tbody',{},papers.map(paper=>{
+    const open=()=>go(paper.type?{tab:'contracts',contract:paper.id}:{tab:paper.estimate?'estimates':'bills',book:paper.id});
+    return el('tr',{class:'open',onclick:open},el('td',{},el('button',{class:'name',onclick:event=>{event.stopPropagation();open()}},paper.work||paper.label)),el('td',{},paper.label),el('td',{},paper.date),el('td',{},state_tag(paper)),el('td',{class:'n sum'},paper.total?'\u20b9 '+paper.total:''));
+  }));
+  return [el('div',{class:'stack'},headed('Clients','clients',one.fields.name,more('Options for this client','client',[['Delete client',()=>dropClients([one],()=>{fresh();view={tab:'clients'}}),true]])),
+    grid(...state.clientFields.map(({field:name,label})=>cell(name==='address'?8:4,4,labelled(label,field('client/'+name,one.fields[name],input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'client',id:one.id,fields:{[name]:input.value}})))))),
+    papers.length?el('div',{class:'table'},table('list',['auto','20%','14%','16%','18%'],[['Work'],['Document'],['Date'],['Status'],['Amount','n']],body)):empty('Nothing made for this client yet','Choose them as the client of a bill, an estimate or a contract.',null))];
+}
+
+// Contracts
+
+/** The usual materials and terms of a type, with the work of an estimate if there is one. */
+function newContract(estimate){
+  const type=el('select',{},state.types.map(one=>el('option',{value:one.type},one.name))),work=el('input',{autocomplete:'off'}),client=el('input',{autocomplete:'off',list:'clients'});
+  modal(estimate?estimate.label:'Contracts',estimate?'Make a contract':'New contract',grid(cell(16,8,labelled('Type of contract',type)),...(estimate?[]:[cell(16,8,labelled('Name of work',work)),cell(16,8,labelled('Client',client))])),['Cancel','secondary'],['Create contract','primary',()=>{
+    const values={work:work.value.trim(),client:client.value.trim()};let id;
+    act({act:'newContract',type:type.value,estimate:estimate?estimate.id:''},made=>{id=made.id}).then(async()=>{
+      for(const [name,value] of Object.entries(values))if(value)await act({act:'contractField',id,field:name,value});
+      await go({tab:'contracts',contract:id});
+    }).catch(()=>{});
+  }]);
+}
+const dropContracts=(rows,then)=>sure(rows.length===1?'Delete '+rows[0].label+'?':'Delete '+rows.length+' contracts?','Only the version shown goes. Other versions stay. This cannot be undone.','Delete',()=>{if(then)then();drop(rows,'deleteContract',some(rows.length,'contract')+' deleted')});
+const nextVersion=one=>{let id;act({act:'nextVersion',id:one.id},made=>{id=made.id}).then(()=>go({tab:'contracts',contract:id,level:view.level})).then(()=>toast(contract.label+' made. '+one.label+' stays as it is.')).catch(()=>{})};
+function contracts(){
+  const rows=state.contracts.filter(one=>one.latest);
+  if(!rows.length)return [empty('Make your first contract','Choose a type, and the usual materials and terms are filled in for you to edit.',button('New contract','primary',()=>newContract(),'add'))];
+  return listing({title:'Contracts',about:'The latest version of each. Earlier ones are kept inside it.',hint:'Search contracts',add:'New contract',make:()=>newContract(),rows,name:one=>one.work,words:one=>[one.work,one.client,one.label,one.type,one.date,state.statuses[one.status]].join(' '),
+    to:one=>({tab:'contracts',contract:one.id}),choices:one=>[['New version',()=>nextVersion(one)]],drop:rows=>dropContracts(rows),
+    columns:[{name:'Work',wide:'auto',show:one=>one.work,by:one=>one.work},{name:'Client',wide:'16%',show:one=>one.client,by:one=>one.client},{name:'Type',wide:'19%',show:one=>one.type,by:one=>one.type},{name:'Contract',wide:'13%',show:one=>one.label,by:one=>one.label},
+      {name:'Status',wide:'14%',show:state_tag,by:one=>Object.keys(state.statuses).indexOf(one.status)},{name:'Value',wide:'15%',look:'n',strong:true,show:one=>one.total?'\u20b9 '+one.total:'',by:one=>parseFloat(one.total.replace(/,/g,''))||0}]});
+}
+function agreement(){
+  const id=contract.id,locked=contract.status==='final',level=view.level||0;
+  const stage=el('select',{class:'state','aria-label':'Status',onchange:()=>run({act:'contractStatus',id,value:stage.value})},Object.entries(state.statuses).map(([key,name])=>el('option',{value:key,selected:key===contract.status},name)));
+  const version=el('select',{class:'state','aria-label':'Version',onchange:()=>go({tab:'contracts',contract:version.value,level})},contract.versions.map(one=>el('option',{value:one.id,selected:one.id===id},'Version '+one.version)));
+  const share=async()=>{if(await get())send(contract.file)},get=()=>fetched('/contract?id='+encodeURIComponent(id),contract.file);
+  const tabs=el('div',{class:'tabs',role:'tablist','aria-label':'Levels'},state.levels.map((name,i)=>el('button',{role:'tab','aria-selected':String(i===level),tabindex:i===level?0:-1,'data-key':'level/'+i,'data-saved':'',onclick:()=>{view.level=i;draw()},
+    onkeydown:event=>{const step={ArrowRight:1,ArrowLeft:-1}[event.key];if(step){const to=(i+step+4)%4;view.level=to;draw();page.querySelector('[data-key="level/'+to+'"]').focus()}}},(i+1)+'  '+name)));
+  const part=el('div',{role:'tabpanel','aria-label':state.levels[level]},[parties,schedule,supplies,terms][level](id));
+  if(locked)for(const one of part.querySelectorAll('input,select,textarea,button'))one.disabled=true;
+  return [el('div',{class:'stack'},headed('Contracts','contracts',contract.title,contract.versions.length>1?version:null,stage,button('Download PDF','tertiary',get,'download'),button('Share on WhatsApp','tertiary',share,'arrow'),button('New version','primary',()=>nextVersion(contract),'copy'),
+      more('Options for this contract','contract',[['Delete this version',()=>dropContracts([contract],()=>{fresh();view={tab:'contracts'}}),true]])),
+    el('p',{},contract.label+' \u00b7 '+contract.type+(contract.from?' \u00b7 from '+contract.from:'')+(contract.changes?' \u00b7 changes '+contract.changes:'')),
+    locked?note('info','Finalised.','Make a new version to change it, or set its status back.'):null,tabs,part)];
+}
+/** Level 1: the client and the work. */
+function parties(id){
+  const one=(name,label,value,wide,props)=>cell(wide,wide>4?8:4,labelled(label,field('contract/'+name,value,input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'contractField',id,field:name,value:input.value}),props)));
+  return grid(...contract.fields.map(({field:name,label,value})=>one(name,label,value,/^(address|work|site)$/.test(name)?8:4,name==='client'?{list:'clients'}:{})),one('date','Date',contract.date,4,{type:'date'}));
+}
+/** A row whose fields are sent together, once the first is filled in. */
+const saver=(fields,key,isNew,body,need)=>input=>{
+  if(!fields()[0].value.trim()){if(!isNew){fields()[0].classList.add('bad');toast(need,true)}return}
+  const now=body();store(Object.assign(fields(),{changed:input.dataset.key}),()=>({...now,key:isNew?ids[key]||'':key}),made=>{if(isNew)ids[key]=made.key});
+};
+/** Level 2: the rates. */
+function schedule(id){
+  const body=el('tbody'),list=el('select',{onchange:()=>{if(list.value)run({act:'contractRates',id,list:list.value},done=>toast('Rates of '+done.title+' taken.'))}},el('option',{value:''},state.lists.length?'Choose a list':'No item lists yet'),state.lists.map(one=>el('option',{value:one.id},one.title)));
+  [...contract.lines,...contract.status==='final'?[]:[{key:token(id+'/line'),name:'',unit:'Nos',rate:'',quantity:'',amount:'',fresh:true}]].forEach((line,n)=>{
+    let name,unit,rate,quantity;
+    const save=saver(()=>[name,unit,rate,quantity],line.key,line.fresh,()=>({act:'contractLine',id,name:name.value,unit:unit.value,rate:rate.value,quantity:quantity.value}),'An item needs a name.');
+    name=field(line.key+'/name',line.name,save,{'aria-label':'Item of work',placeholder:line.fresh?'Add an item of work':''});
+    rate=field(line.key+'/rate',line.rate,save,{'aria-label':'Rate',placeholder:line.fresh?'':'not set',inputmode:'decimal'});
+    quantity=field(line.key+'/quantity',line.quantity,save,{'aria-label':'Quantity',placeholder:line.fresh?'':'as done',inputmode:'decimal'});
+    unit=el('select',{'aria-label':'Unit','data-key':line.key+'/unit','data-saved':line.unit,onchange:()=>save(unit)},state.units.map(one=>el('option',{selected:one===line.unit},one)));
+    body.append(el('tr',{},el('td',{},line.fresh?'':n+1),el('td',{class:'f'},name),el('td',{class:'f'},unit),el('td',{class:'f n'},rate),el('td',{class:'f n'},quantity),el('td',{class:'n'},line.amount?'\u20b9 '+line.amount:''),el('td',{class:'x'},line.fresh?null:remove('Remove '+line.name,line.key,()=>run({act:'deleteLine',id,key:line.key})))));
+  });
+  const from=labelled('Take rates from',list);from.classList.add('inline');
+  return el('div',{class:'stack'},el('div',{class:'table'},el('div',{class:'toolbar free'},from),table('sheet',['5%','auto','13%','15%','14%','18%','40px'],[['Sl'],['Item of work'],['Unit'],['Rate (\u20b9)','n'],['Quantity','n'],['Amount','n'],['','x']],body)),
+    el('div',{class:'tile'},el('p',{},'GST and other taxes are not included. Leave a quantity empty where it is paid as done.'),
+      el('div',{class:'off'},labelled('Discount %',field('contract/discount',contract.discount,input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'contractField',id,field:'discount',value:input.value}),{inputmode:'decimal',placeholder:'0',class:'discount'}))),
+      contract.total?el('div',{},el('p',{},contract.discount?'\u20b9 '+contract.gross+' less \u20b9 '+contract.less:'Contract value for these quantities'),el('b',{},'\u20b9 '+contract.total),contract.discount?el('p',{},'Net, for these quantities'):null):null));
+}
+/** Level 3: the materials. */
+function supplies(id){
+  const body=el('tbody');
+  [...contract.materials,...contract.status==='final'?[]:[{key:token(id+'/material'),name:'',grade:'',byClient:false,fresh:true}]].forEach((one,n)=>{
+    let name,grade,by;
+    const save=saver(()=>[name,grade,by],one.key,one.fresh,()=>({act:'material',id,name:name.value,grade:grade.value,byClient:!!by.value}),'A material needs a name.');
+    name=field(one.key+'/name',one.name,save,{'aria-label':'Material',placeholder:one.fresh?'Add a material':''});
+    grade=field(one.key+'/grade',one.grade,save,{'aria-label':'Grade or specification'});
+    by=el('select',{'aria-label':'Supplied by','data-key':one.key+'/by','data-saved':one.byClient?'yes':'',onchange:()=>save(by)},el('option',{value:'',selected:!one.byClient},'Contractor'),el('option',{value:'yes',selected:one.byClient},'Client'));
+    body.append(el('tr',{},el('td',{},one.fresh?'':n+1),el('td',{class:'f'},name),el('td',{class:'f'},grade),el('td',{class:'f'},by),el('td',{class:'x'},one.fresh?null:remove('Remove '+one.name,one.key,()=>run({act:'deleteMaterial',id,key:one.key})))));
+  });
+  return el('div',{class:'table'},table('sheet',['5%','32%','auto','18%','40px'],[['Sl'],['Material'],['Grade or specification'],['Supplied by'],['','x']],body));
+}
+/** Level 4: the terms. */
+function terms(id){
+  const all=[...contract.clauses,...contract.status==='final'?[]:[{key:token(id+'/clause'),title:'',text:'',fresh:true}]];
+  return el('div',{class:'stack'},note('warning','A draft to start from.','Have these terms checked by a lawyer before anyone signs.'),el('div',{class:'table'},all.map((one,n)=>{
+    let title,text;
+    const save=saver(()=>[title,text],one.key,one.fresh,()=>({act:'clause',id,title:title.value,text:text.value}),'A clause needs a heading.');
+    title=field(one.key+'/title',one.title,save,{'aria-label':'Heading of clause '+(n+1),placeholder:one.fresh?'Add a clause':''});
+    text=field(one.key+'/text',one.text,save,{'aria-label':'Text of clause '+(n+1),rows:Math.max(2,Math.ceil(one.text.length/150)),placeholder:one.fresh?'Its text':''});
+    return el('div',{class:'clause'},el('span',{},one.fresh?'':(n+1)+'.'),el('div',{},title,text),one.fresh?null:remove('Delete clause '+(n+1),one.key,()=>sure('Delete '+one.title+'?','Those after it move up by one.','Delete',()=>run({act:'deleteClause',id,key:one.key}))));
+  })));
 }
 
 function items(list){
