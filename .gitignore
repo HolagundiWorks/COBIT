@@ -1,0 +1,11 @@
+/tools
+/tools/
+/out/
+/.idea/
+/.vscode/
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.pdf
+*backup*.json

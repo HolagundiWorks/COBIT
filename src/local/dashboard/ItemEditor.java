@@ -1,0 +1,149 @@
+package local.dashboard;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** One item of a list, full screen, laid out like a measurement row: name, unit and rate at the left, the number keys at the right. */
+final class ItemEditor {
+    interface Result { void save(Cobit.Item item,boolean another); void delete(); }
+
+    private final Activity activity;
+    private final Cobit.Item item;
+    private final int number;
+    private final java.util.Map<String,TextView> units=new java.util.LinkedHashMap<>();
+    private TextView name,rate;
+    private String typed;
+    /** Until a key is pressed, typing replaces the rate that was there. */
+    private boolean fresh=true;
+    private View keypad,writing;
+    private EditText entry;
+    private TextKeyboard keyboard;
+
+    private ItemEditor(Activity activity,int number,Cobit.Item item) {
+        this.activity=activity; this.number=number; this.item=item.copy();
+        typed=item.rate==null?"":item.rate.stripTrailingZeros().toPlainString();
+    }
+
+    static void show(Activity activity,int number,boolean adding,Cobit.Item item,Result result) { new ItemEditor(activity,number,item).open(adding,result); }
+
+    private void open(boolean adding,Result result) {
+        Dialog dialog=MeasureEditor.screen(activity);
+        LinearLayout screen=new LinearLayout(activity); screen.setBackgroundColor(Md.SURFACE);
+        screen.setPadding(dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
+        LinearLayout left=column(); left.setPadding(dp(Md.PAD),dp(Md.PAD),dp(Md.PAD),dp(4)); left.setBackground(Md.shape(activity,Md.CONTAINER));
+        name=label("",Type.TITLE,Md.ON_SURFACE,500); name.setMaxLines(2); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setPadding(dp(10),0,dp(10),0); name.setBackground(Md.shape(activity,Md.CONTAINER_HIGH)); name.setOnClickListener(v->write(true));
+        left.addView(name,new LinearLayout.LayoutParams(-1,dp(44)));
+        TextView heading=label("Unit",Type.CAPTION,Md.ON_SURFACE_VARIANT,500);
+        left.addView(heading,new LinearLayout.LayoutParams(-1,dp(24)));
+        LinearLayout line=null; int at=0;
+        for(String unit:Cobit.UNITS.keySet()) {
+            if(at%5==0) { line=new LinearLayout(activity); line.setWeightSum(5); left.addView(line,new LinearLayout.LayoutParams(-1,0,1)); }
+            TextView choice=Md.button(activity,Md.CONTAINER_HIGH,Md.ON_SURFACE); choice.setText(unit); choice.setTextSize(Type.BODY); choice.setTypeface(Md.font(500));
+            choice.setOnClickListener(v->{ item.unit=unit; show(); });
+            units.put(unit,choice); line.addView(Md.framed(choice),new LinearLayout.LayoutParams(0,-1,1)); at++;
+        }
+        LinearLayout box=new LinearLayout(activity); box.setPadding(dp(10),0,dp(10),0);
+        GradientDrawable shape=Md.shape(activity,Md.CONTAINER_HIGH); shape.setStroke(dp(2),Md.PRIMARY); box.setBackground(shape);
+        box.addView(label("Rate, excluding taxes",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LinearLayout.LayoutParams(-2,-1));
+        rate=label("",Type.HEADLINE,Md.ON_SURFACE,600); rate.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); rate.setMaxLines(1);
+        rate.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        box.addView(rate,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout.LayoutParams boxSize=new LinearLayout.LayoutParams(-1,dp(52)); boxSize.setMargins(0,dp(6),0,dp(4));
+        left.addView(box,boxSize);
+        LinearLayout actions=new LinearLayout(activity);
+        actions.addView(action(adding?"Close":"Delete item",adding?Md.ON_SURFACE_VARIANT:Md.ERROR,()->{ if(!adding) result.delete(); dialog.dismiss(); }),new LinearLayout.LayoutParams(0,-1,1));
+        if(!adding) actions.addView(action("Close",Md.ON_SURFACE_VARIANT,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
+        actions.addView(action("Save & next",Md.PRIMARY,()->finish(dialog,result,true)),new LinearLayout.LayoutParams(0,-1,1));
+        actions.addView(action("Save",Md.PRIMARY,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(0,-1,1));
+        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(44)));
+        LinearLayout.LayoutParams leftSize=new LinearLayout.LayoutParams(0,-1,12); leftSize.setMargins(0,dp(2),dp(6),dp(2));
+        screen.addView(left,leftSize);
+        LinearLayout keys=column();
+        for(String[] row:new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0",".","⌫"}}) {
+            LinearLayout three=new LinearLayout(activity);
+            for(String key:row) three.addView(Md.framed(key(key)),new LinearLayout.LayoutParams(0,-1,1));
+            keys.addView(three,new LinearLayout.LayoutParams(-1,0,1));
+        }
+        screen.addView(keys,new LinearLayout.LayoutParams(0,-1,10));
+
+        keypad=screen; writing=writer();
+        FrameLayout both=new FrameLayout(activity); both.addView(keypad); both.addView(writing); writing.setVisibility(View.GONE);
+        dialog.setContentView(both);
+        dialog.setOnKeyListener((closing,code,event)->{
+            if(code!=KeyEvent.KEYCODE_BACK || writing.getVisibility()!=View.VISIBLE) return false;
+            if(event.getAction()==KeyEvent.ACTION_UP) write(false);
+            return true;
+        });
+        show(); dialog.show();
+        // A new item starts with its name.
+        if(adding) write(true);
+    }
+
+    private View writer() {
+        LinearLayout page=column(); page.setBackgroundColor(Md.SURFACE); page.setPadding(dp(Md.MARGIN),dp(Md.MARGIN),dp(Md.MARGIN),dp(Md.MARGIN-2));
+        page.addView(label(number+". Item of work",Type.BODY,Md.ON_SURFACE_VARIANT,600),new LinearLayout.LayoutParams(-1,dp(26)));
+        entry=TextKeyboard.field(activity,item.name,"Such as brickwork in cement mortar"); entry.setTextSize(Type.HEADLINE);
+        page.addView(entry,new LinearLayout.LayoutParams(-1,dp(76)));
+        page.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1));
+        keyboard=new TextKeyboard(activity,()->entry,"Done",()->write(false));
+        page.addView(keyboard,new LinearLayout.LayoutParams(-1,dp(TextKeyboard.HEIGHT)));
+        return page;
+    }
+
+    private void write(boolean on) {
+        if(on) { writing.setVisibility(View.VISIBLE); keypad.setVisibility(View.GONE); entry.requestFocus(); entry.setSelection(entry.length()); keyboard.follow(); }
+        else { item.name=entry.getText().toString().trim(); keypad.setVisibility(View.VISIBLE); writing.setVisibility(View.GONE); show(); }
+    }
+
+    private void press(String key) {
+        String next=key.equals("⌫")?typed.substring(0,Math.max(0,typed.length()-1)):(fresh?"":typed)+key;
+        if(next.equals(".")) next="0.";
+        try { Cobit.rate(next); } catch(IllegalArgumentException tooMuch) { return; }
+        typed=next; fresh=false; show();
+    }
+
+    private void show() {
+        name.setText(item.name.isEmpty()?number+". Item of work":item.name); name.setTextColor(item.name.isEmpty()?Md.OUTLINE:Md.ON_SURFACE);
+        rate.setText(typed.isEmpty()?"":"₹ "+typed+" per "+item.unit);
+        for(java.util.Map.Entry<String,TextView> unit:units.entrySet()) {
+            boolean chosen=unit.getKey().equals(item.unit);
+            unit.getValue().setBackgroundTintList(android.content.res.ColorStateList.valueOf(chosen?Md.action:Md.CONTAINER_HIGH));
+            unit.getValue().setTextColor(chosen?Md.onAction:Md.ON_SURFACE); unit.getValue().setSelected(chosen);
+        }
+    }
+
+    private void finish(Dialog dialog,Result result,boolean another) {
+        if(item.name.isEmpty()) { name.setTextColor(Md.ERROR); return; }
+        item.rate=Cobit.rate(typed);
+        dialog.dismiss(); result.save(item,another);
+    }
+
+    private View key(String name) {
+        TextView key=Md.button(activity,name.equals("⌫")?Md.SECONDARY_CONTAINER:Md.CONTAINER_HIGH,Md.ON_SURFACE);
+        key.setText(name); key.setTextSize(Type.HEADLINE); key.setTypeface(Md.font(400)); key.setIncludeFontPadding(false);
+        if(name.equals("⌫")) key.setContentDescription("Delete");
+        key.setOnClickListener(v->{ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); press(name); });
+        return key;
+    }
+    private TextView action(String value,int color,Runnable click) {
+        TextView text=Md.button(activity,0,color); text.setText(value); text.setTextSize(Type.BODY); text.setTypeface(Md.font(600)); text.setOnClickListener(v->click.run());
+        return text;
+    }
+    private TextView label(String value,float size,int color,int weight) {
+        TextView text=new TextView(activity); text.setText(value); text.setTextSize(size); text.setTextColor(color); text.setTypeface(Md.font(weight));
+        text.setGravity(Gravity.CENTER_VERTICAL); text.setIncludeFontPadding(false);
+        return text;
+    }
+    private LinearLayout column() { LinearLayout view=new LinearLayout(activity); view.setOrientation(LinearLayout.VERTICAL); return view; }
+    private int dp(float value) { return Math.round(value*activity.getResources().getDisplayMetrics().density); }
+}

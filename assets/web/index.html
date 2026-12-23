@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COBIT · Contractor Billing Tool</title>
+<style>
+/* Carbon Design System v11, Gray 100 theme: its tokens, type scale, 2x grid and components, written out here as the page has to work without the internet. Corners are 4px, as in the phone app. */
+@font-face{font-family:"IBM Plex Sans";src:url(/font.ttf);font-weight:100 700}
+:root{--background:#161616;--background-hover:#8d8d8d29;--background-active:#8d8d8d66;--background-brand:#0f62fe;
+--layer:#262626;--layer-hover:#333;--layer-active:#525252;--layer-selected:#393939;--layer-accent:#393939;--layer-accent-hover:#474747;--layer-2:#393939;--layer-2-hover:#474747;
+--field:#262626;--field-hover:#333;--field-2:#393939;--border-subtle:#393939;--border-subtle-2:#525252;--border-strong:#6f6f6f;--border-inverse:#f4f4f4;--border-interactive:#4589ff;
+--text:#f4f4f4;--text-2:#c6c6c6;--text-inverse:#161616;--helper:#a8a8a8;--placeholder:#6f6f6f;--text-error:#ff8389;--text-disabled:#f4f4f440;--icon-2:#c6c6c6;
+--link:#78a9ff;--link-hover:#a6c8ff;--primary:#0f62fe;--primary-hover:#0050e6;--primary-active:#002d9c;--secondary:#6f6f6f;--secondary-hover:#5e5e5e;--secondary-active:#393939;--danger:#da1e28;--danger-hover:#b81921;--danger-active:#750e13;
+--error:#fa4d56;--success:#42be65;--warning:#f1c21b;--info:#4589ff;--focus:#fff;--focus-inset:#161616;--overlay:#000000a6;--radius:4px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:400 14px/18px "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.16px}
+button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
+h1,h2,p{margin:0} h1,h2{font-size:20px;line-height:28px;font-weight:400;letter-spacing:0;overflow-wrap:anywhere} p{color:var(--text-2)}
+svg.i{width:16px;height:16px;fill:currentColor;flex:none}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* 2x grid: 4, 8 and 16 columns; the narrow gutter */
+main{max-width:1312px;margin:0 auto;padding:16px 16px 24px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:end} .grid>*{grid-column:span 4}
+@media(min-width:672px){.grid{grid-template-columns:repeat(8,minmax(0,1fr))}.grid>*{grid-column:span var(--md,4)}}
+@media(min-width:1056px){.grid{grid-template-columns:repeat(16,minmax(0,1fr))}.grid>*{grid-column:span var(--lg,4)}}
+.stack>*+*{margin-top:16px}
+/* UI shell header */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;height:48px;padding-left:16px;background:var(--background);border-bottom:1px solid var(--border-subtle)}
+header .logo{height:25px;margin:0 32px 8px 0}
+.skip{position:absolute;left:-999px} .skip:focus{left:0;top:0;z-index:9;height:48px;padding:11px 16px;background:var(--background);color:var(--text);border:4px solid var(--focus);outline:0}
+nav#nav{display:flex;height:48px}
+#nav button{position:relative;height:100%;padding:0 16px;border:0;background:none;color:var(--text-2);cursor:pointer} #nav button:hover{background:var(--background-hover);color:var(--text)} #nav button:active{background:var(--background-active)}
+#nav button[aria-current]{color:var(--text)} #nav button[aria-current]::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--border-interactive)}
+#status{display:flex;align-items:center;gap:8px;margin-left:auto;padding:0 16px;color:var(--text-2);font-size:12px;line-height:16px;letter-spacing:.32px} #status:not(:empty)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--success)} #status.bad::before{background:var(--error)}
+/* Breadcrumb, page header */
+.crumbs{margin-bottom:4px} .crumbs ol{display:flex;margin:0;padding:0;list-style:none;font-size:12px;line-height:16px;letter-spacing:.32px} .crumbs li{display:flex} .crumbs li::after{content:"/";margin:0 4px}
+.crumbs button{border:0;padding:0;background:none;color:var(--link);cursor:pointer} .crumbs button:hover{color:var(--link-hover);text-decoration:underline}
+.head{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap} .head>div:first-child{flex:1;min-width:200px}
+/* Button: the small size, 32px */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:space-between;gap:24px;height:32px;padding:0 15px;border:1px solid transparent;border-radius:var(--radius);cursor:pointer;white-space:nowrap;color:#fff;background:none}
+.btn:focus-visible{outline:0;border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus),inset 0 0 0 2px var(--background)}
+.btn:disabled{cursor:not-allowed;background:#8d8d8d4d;color:#ffffff40}
+.primary{background:var(--primary)} .primary:hover{background:var(--primary-hover)} .primary:active{background:var(--primary-active)}
+.secondary{background:var(--secondary)} .secondary:hover{background:var(--secondary-hover)} .secondary:active{background:var(--secondary-active)}
+.danger{background:var(--danger)} .danger:hover{background:var(--danger-hover)} .danger:active{background:var(--danger-active)}
+.tertiary{border-color:#fff} .tertiary:hover{background:var(--text);color:var(--text-inverse)}
+.ghost{color:var(--link);gap:8px} .ghost:hover{background:var(--background-hover);color:var(--link-hover)}
+.icon{width:32px;padding:0;justify-content:center;color:var(--text)} .icon:hover,.icon[aria-expanded=true]{background:var(--background-hover)} .icon:active{background:var(--background-active)}
+/* Tooltip of an icon button */
+.icon::after{content:attr(aria-label);position:absolute;z-index:4;right:0;top:calc(100% + 4px);padding:2px 16px;max-width:288px;border-radius:var(--radius);background:var(--text);color:var(--text-inverse);font-size:12px;line-height:20px;letter-spacing:.32px;font-weight:400;pointer-events:none;opacity:0;visibility:hidden}
+.icon:hover::after,.icon:focus-visible::after{opacity:1;visibility:visible;transition:opacity .11s .1s} .icon[aria-expanded=true]::after{visibility:hidden}
+/* Text input, select, search, checkbox */
+label.item{display:block;min-width:0} label.item>span:first-child{display:block;margin-bottom:8px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-2)}
+input,select{width:100%;height:32px;padding:0 16px;border:0;border-bottom:1px solid var(--border-strong);border-radius:var(--radius);background-color:var(--field);outline:2px solid transparent;outline-offset:-2px}
+input:hover,select:hover{background-color:var(--field-hover)} input:focus{outline-color:var(--focus)} input::placeholder{color:var(--placeholder);opacity:1} input[type=date]{color-scheme:dark}
+input.bad{padding-right:36px;outline-color:var(--error);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fa4d56'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zM7.45 4h1.1v5h-1.1zM8 12a.75.75 0 110-1.5.75.75 0 010 1.5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+.wrong{display:block;margin-top:4px;font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--text-error)} .wrong:empty{display:none}
+select{appearance:none;cursor:pointer;padding-right:40px;text-overflow:ellipsis;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23f4f4f4'%3E%3Cpath d='M8 11L3 6l.7-.7L8 9.6l4.3-4.3.7.7z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px}
+select option{background:var(--layer);color:var(--text)}
+.search{position:relative;flex:1;min-width:0} .search svg{position:absolute;left:16px;top:50%;margin-top:-8px;fill:var(--icon-2);pointer-events:none} .search input{height:100%;padding-left:48px;border-bottom-color:transparent}
+input[type=checkbox]{appearance:none;flex:none;display:block;width:16px;height:16px;margin:0;padding:0;border:1px solid var(--text);border-radius:var(--radius);background:none;cursor:pointer}
+input[type=checkbox]:checked,input[type=checkbox]:indeterminate{background:var(--text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23161616' stroke-width='2'%3E%3Cpath d='M3.5 8.2l3 3 6-6.2'/%3E%3C/svg%3E") center/14px no-repeat} input[type=checkbox]:indeterminate{background-image:linear-gradient(#161616,#161616);background-size:8px 2px}
+input[type=checkbox]:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* Content switcher */
+.switch{display:flex;height:32px;border:1px solid var(--border-inverse);border-radius:var(--radius);overflow:hidden} .switch button{flex:1;padding:0 16px;border:0;background:none;color:var(--text-2);cursor:pointer}
+.switch button:hover{background:var(--layer-hover);color:var(--text)} .switch button[aria-pressed=true]{background:var(--text);color:var(--text-inverse)} .switch button:focus-visible{outline-color:var(--border-interactive)}
+/* Data table: title, toolbar, batch actions, sorting, rows of 32px (sm) or 40px (md) */
+.table{border-radius:var(--radius);background:var(--layer)} .scroll{overflow:auto hidden;border-radius:0 0 var(--radius) var(--radius)}
+.caption{padding:16px 16px 12px} .caption p{margin-top:2px}
+.toolbar{position:relative;display:flex;align-items:stretch;min-height:40px} .toolbar>.btn{height:40px;min-width:128px;border-radius:0} .toolbar>.search{align-self:stretch} .toolbar .search input{border-radius:0}
+.toolbar.free{align-items:center;gap:16px;padding:8px 8px 8px 16px;flex-wrap:wrap} .toolbar.free>.btn{height:32px;border-radius:var(--radius)} .toolbar .inline{display:flex;align-items:center;gap:12px;flex:1;min-width:240px} .toolbar .inline>span:first-child{margin:0;white-space:nowrap} .toolbar .inline select{max-width:280px;background-color:var(--field-2)}
+.batch{position:absolute;inset:0;z-index:1;display:flex;align-items:center;background:var(--background-brand);color:#fff} .batch span{flex:1;padding:0 16px} .batch .btn{height:100%;border-radius:0;color:#fff;gap:8px} .batch .btn:hover{background:var(--primary-hover);color:#fff}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{height:32px;padding:0 16px;background:var(--layer-accent);color:var(--text);font-weight:600;text-align:left;white-space:nowrap} .list th{height:40px}
+td{height:32px;padding:0 16px;border-top:1px solid var(--layer);border-bottom:1px solid var(--border-subtle);color:var(--text-2);overflow-wrap:anywhere} .list td{height:40px}
+tr:last-child>td{border-bottom-color:transparent} .n{text-align:right} td.n{white-space:nowrap} .n input{text-align:right} th.x,td.x{padding:0 4px;text-align:right} th.c,td.c{padding:0 0 0 16px}
+tbody tr:hover>td{background:var(--layer-hover);border-top-color:var(--layer-hover);color:var(--text)} tr[aria-selected=true]>td{background:var(--layer-selected);border-top-color:var(--layer-selected);border-bottom-color:var(--layer-active);color:var(--text)}
+th.s{padding:0} th.s button{display:flex;align-items:center;gap:8px;width:100%;height:100%;padding:0 16px;border:0;background:none;font-weight:600;cursor:pointer} th.s.n button{justify-content:flex-end} th.s button:hover,th[aria-sort] button{background:var(--layer-accent-hover)}
+th.s svg{opacity:0} th.s button:hover svg,th.s button:focus-visible svg,th[aria-sort] svg{opacity:1} th[aria-sort=descending] svg{transform:rotate(180deg)}
+td.f{padding:0} td.f input,td.f select{display:block;border-bottom-color:transparent;background-color:transparent}
+tr.entry>td{height:40px;color:var(--text);font-weight:600} tr.entry small{margin-left:12px;font-weight:400;font-size:12px;letter-spacing:.32px;color:var(--helper)}
+.sheet td.x .btn{opacity:0;color:var(--icon-2)} .sheet tr:hover>td.x .btn,.sheet td.x .btn:focus-visible{opacity:1} @media(hover:none){.sheet td.x .btn{opacity:1}}
+tr.open{cursor:pointer} tr.open td>button.name{border:0;padding:0;background:none;color:var(--text);cursor:pointer;text-align:left} tr.open button.name:focus-visible{outline-offset:2px}
+td.bad,small.bad{color:var(--text-error)!important} .sum{color:var(--text)!important;font-weight:600}
+.tag{display:inline-block;margin-right:8px;padding:3px 8px;border-radius:var(--radius);background:#a2191f;color:#ffd7d9;font-size:12px;line-height:12px;height:18px;letter-spacing:.32px;font-weight:400}
+/* Pagination */
+.pages{display:flex;align-items:center;min-height:40px;border-top:1px solid var(--border-subtle);color:var(--text-2)} .pages label{display:flex;align-items:center;padding-left:16px;color:var(--text)} .pages select{width:auto;height:40px;border:0;border-right:1px solid var(--border-subtle);border-radius:0} .pages>span{padding:0 16px} .pages>span.of{margin-left:auto} .pages .btn{width:40px;height:40px;border-radius:0;border-left-color:var(--border-subtle)} .pages .btn:disabled{background:none}
+/* Tile, empty state */
+.tile{display:flex;align-items:center;gap:16px;min-height:64px;padding:12px 16px;border-radius:var(--radius);background:var(--layer)} .tile p{font-size:12px;line-height:16px;letter-spacing:.32px;color:var(--helper)} .tile>div{margin-left:auto;text-align:right} .tile b{display:block;font-size:28px;line-height:36px;font-weight:400;letter-spacing:0}
+.empty{max-width:480px;padding:32px 16px} .empty p{margin:4px 0 16px}
+/* Notifications, low contrast */
+.note{display:flex;align-items:flex-start;border:1px solid;border-left-width:3px;border-radius:var(--radius);background:var(--layer);color:var(--text)} .note>svg{margin:14px 16px 0 13px;width:20px;height:20px} .note>div{flex:1;padding:15px 0;color:var(--text)} .note strong{margin-right:4px;font-weight:600}
+.note.error{border-color:#fa4d5666;border-left-color:var(--error)} .note.error>svg{fill:var(--error)} .note.success{border-color:#42be6566;border-left-color:var(--success)} .note.success>svg{fill:var(--success)} .note.warning{border-color:#f1c21b66;border-left-color:var(--warning)} .note.warning>svg{fill:var(--warning)}
+#toast{position:fixed;right:16px;top:64px;z-index:9;width:min(352px,calc(100vw - 32px))} #toast .note{box-shadow:0 2px 6px #0003} #toast strong{display:block} #toast .btn{width:48px;height:48px} #toast .btn::after{content:none}
+/* Modal */
+dialog{width:100%;max-width:none;max-height:90%;padding:0;border:1px solid var(--border-subtle);border-radius:var(--radius);background:var(--layer);color:var(--text);overflow:hidden} dialog[open]{display:grid;grid-template-rows:auto 1fr auto} dialog::backdrop{background:var(--overlay)}
+@media(min-width:672px){dialog{width:60%}} @media(min-width:1056px){dialog{width:42%;max-height:72%}} @media(min-width:1312px){dialog{width:36%}}
+dialog .top{padding:16px 48px 0 16px;margin-bottom:8px} dialog .top p{margin-bottom:4px;font-size:12px;line-height:16px;letter-spacing:.32px} dialog .shut{position:absolute;right:0;top:0;width:48px;height:48px;border-radius:0} dialog .shut::after{content:none}
+dialog .content{padding:8px 16px 32px;overflow:auto;min-height:0} dialog .content>p{padding-right:20%;color:var(--text);line-height:20px}
+dialog input:not([type=checkbox]),dialog select{background-color:var(--field-2)} dialog input:not([type=checkbox]):hover,dialog select:hover{background-color:var(--layer-2-hover)}
+dialog footer{display:flex} dialog footer .btn{flex:1 1 50%;height:64px;padding:14px 63px 0 15px;align-items:flex-start;border-radius:0}
+.checks{margin-top:8px} .checks label{display:flex;align-items:center;gap:8px;min-height:32px;padding:4px 0;border-bottom:1px solid var(--border-subtle);cursor:pointer} .checks span:nth-of-type(1){flex:1} .checks small{font-size:12px;color:var(--helper)}
+input:disabled,select:disabled,textarea:disabled{cursor:not-allowed;color:var(--text-2);border-bottom-color:transparent;opacity:1}
+textarea{display:block;width:100%;min-height:128px;padding:11px 16px;border:0;border-bottom:1px solid var(--border-strong);border-radius:var(--radius);background:var(--field);outline:2px solid transparent;outline-offset:-2px;resize:vertical;line-height:20px} textarea:focus{outline-color:var(--focus)} dialog textarea{background:var(--field-2)}
+.tag.draft{background:#525252;color:#f4f4f4} .tag.processing{background:#0043ce;color:#d0e2ff} .tag.final{background:#0e6027;color:#a7f0ba} .tag.draft,.tag.processing,.tag.final{margin:0;white-space:nowrap}
+.note.info{border-color:#4589ff66;border-left-color:var(--info)} .note.info>svg{fill:var(--info)}
+.head .state,.toolbar .year{width:auto} .tile .off{margin-left:auto} .tile .off input{width:96px;text-align:right;background-color:var(--field-2)} .tile .off+div{margin-left:0;min-width:200px}
+#about{max-width:1312px;margin:0 auto;padding:0 16px 16px;font-size:12px;line-height:16px;color:var(--helper)} #about a{color:var(--link)}
+/* File uploader */
+.upload strong{font-weight:600} .upload p{margin:2px 0 8px} .upload>div{display:flex;align-items:stretch;gap:8px} .upload .btn{height:auto} .drop{flex:1;min-height:64px;padding:16px;border:1px dashed var(--border-strong);border-radius:var(--radius);background:none;color:var(--link);text-align:left;cursor:pointer} .drop:hover{color:var(--link-hover);text-decoration:underline} .drop.over{outline:2px solid var(--focus);outline-offset:-2px}
+.paper{display:flex;align-items:center;padding:8px 12px;border-radius:var(--radius);background:#fff} .paper img{display:block;max-width:180px;max-height:64px}
+/* Overflow menu */
+.menu{position:absolute;z-index:8;width:176px;margin:0;padding:0;border-radius:var(--radius);background:var(--layer-2);box-shadow:0 2px 6px #0000004d;overflow:hidden} .menu button{display:block;width:100%;height:32px;padding:0 16px;border:0;background:none;color:var(--text-2);text-align:left;cursor:pointer} .menu button:hover,.menu button:focus{background:var(--layer-2-hover);color:var(--text)} .menu .harm{border-top:1px solid var(--border-subtle-2)} .menu .harm:hover,.menu .harm:focus{background:var(--danger);color:#fff}
+/* Loading */
+.spin{width:16px;height:16px;flex:none;border:2px solid var(--border-interactive);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite} @keyframes spin{to{transform:rotate(1turn)}} @media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+.skeleton{height:40px;border-bottom:1px solid var(--background);background:var(--layer)} .skeleton:first-child{background:var(--layer-accent)}
+#pair{max-width:400px;margin:8vh auto 0;padding:24px;background:var(--layer);border-radius:var(--radius)} #pair p{margin-top:4px} #pair label{margin:24px 0 16px} #pair input{height:48px;background-color:var(--field-2);font-size:20px;letter-spacing:.15em} #pair .btn{width:100%;height:48px}
+@media(max-width:900px){.sheet table{min-width:880px} header .logo{margin-right:8px} #nav button{padding:0 10px}}
+@media(max-width:671px){.list table{min-width:560px} .pages label,.pages>span.of{display:none} .pages>span{margin-right:auto} #status{font-size:0}}
+</style>
+</head>
+<body>
+<header>
+<a class="skip" href="#page">Skip to main content</a>
+<svg class="logo" viewBox="0 0 527.6 127" role="img" aria-label="COBIT"><g fill="#f4f4f4" fill-rule="evenodd"><path d="M88 40.5H43.25A43.25 43.25 0 0 0 43.25 127H88V113H43.25A29.25 29.25 0 0 1 43.25 54.5H88Z"/><path d="M157.25 40.5H174.75A43.25 43.25 0 0 1 174.75 127H157.25A43.25 43.25 0 0 1 157.25 40.5ZM157.25 54.5A29.25 29.25 0 0 0 157.25 113H174.75A29.25 29.25 0 0 0 174.75 54.5Z"/><path d="M248 40.5H303A25.125 25.125 0 0 1 303 90.75H248V76.75H303A11.125 11.125 0 0 0 303 54.5H248Z"/><path d="M248 76.75H306A25.125 25.125 0 0 1 306 127H248ZM262 90.75V113H306A11.125 11.125 0 0 0 306 90.75Z"/><path d="M358 40.5H372V127H358Z"/><path d="M398 40.5H482V54.5H447V127H433V54.5H398Z"/></g><path fill="#78a9ff" d="M467.6 0H527.6V52.5H515.2V12.5H467.6Z"/></svg>
+<nav id="nav" aria-label="COBIT"></nav><span id="status"></span>
+</header>
+<main id="page" tabindex="-1" style="outline:0"></main>
+<div id="about"></div>
+<div id="toast"></div>
+<dialog id="ask"></dialog>
+<script>
+'use strict';
+const page=document.getElementById('page'),status=document.getElementById('status'),ask=document.getElementById('ask');
+let state=null,book=null,view={tab:'bills'},seen=0,busy=0,queue=Promise.resolve();
+// A row being added has a token until the phone gives it an id.
+const ids={},blank={};
+let tokens=0;
+const real=key=>{const at=key.indexOf("/");return (ids[key.slice(0,at)]||key.slice(0,at))+key.slice(at)};
+// What is on its way to the phone, by field, so that drawing the page meanwhile does not take it back.
+const sent=new Map();
+const token=place=>blank[place]&&!ids[blank[place]]?blank[place]:(blank[place]='new'+(++tokens));
+
+/** Makes an element. Text goes in as text, never as HTML. */
+function el(tag,props,...kids){
+  const node=document.createElement(tag);
+  for(const [name,value] of Object.entries(props||{})){
+    if(name.startsWith('on'))node.addEventListener(name.slice(2),value);
+    else if(name==='class')node.className=value;
+    else if(value===true)node.setAttribute(name,'');
+    else if(value!==false&&value!=null)node.setAttribute(name,value);
+  }
+  for(const kid of kids.flat())if(kid!=null)node.append(kid);
+  return node;
+}
+const NOTES={info:'M16 2a14 14 0 1014 14A14 14 0 0016 2zm0 6a1.5 1.5 0 11-1.5 1.5A1.5 1.5 0 0116 8zm4 16.13h-8v-2.26h2.88v-6.74H13v-2.26h4.13v9h2.87z',error:'M16 2a14 14 0 1014 14A14 14 0 0016 2zm-1 6h2v11h-2zm1 17a1.5 1.5 0 111.5-1.5A1.5 1.5 0 0116 25z',success:'M16 2a14 14 0 1014 14A14 14 0 0016 2zm-2 19.59l-5-5L10.59 15 14 18.41 21.41 11l1.6 1.58z',warning:'M16 2a14 14 0 1014 14A14 14 0 0016 2zm-1 6h2v11h-2zm1 17a1.5 1.5 0 111.5-1.5A1.5 1.5 0 0116 25z'};
+/** Carbon's low contrast notification: inline as it is, a toast when put in #toast. */
+const note=(kind,title,text,...more)=>el('div',{class:'note '+kind,role:kind==='error'?'alert':'status'},drawn(NOTES[kind]),el('div',{},el('strong',{},title),text),more);
+function toast(text,wrong){
+  const box=document.getElementById('toast'),shut=()=>box.replaceChildren();
+  box.replaceChildren(note(wrong?'error':'success',wrong?'Not done':'Done',text,iconic('Close','close',shut)));
+  clearTimeout(toast.end);toast.end=setTimeout(shut,wrong?8000:5000);
+}
+/** Carbon's modal: label, heading, close button, content and a full width footer, whose last button is the main one. */
+function modal(label,title,content,...actions){
+  ask.replaceChildren(el('div',{class:'top'},label?el('p',{},label):null,el('h2',{id:'asked'},title)),el('div',{class:'content'},content),
+    el('footer',{},actions.map(([name,look,run])=>el('button',{class:'btn '+look,onclick:()=>{if(run&&run()===false)return;ask.close()}},name))),iconic('Close','close',()=>ask.close(),'shut'));
+  ask.setAttribute('aria-labelledby','asked');
+  if(!ask.open)ask.showModal();
+  const first=ask.querySelector('.content input')||ask.querySelector('footer .btn');first.focus();
+}
+ask.addEventListener('mousedown',event=>{if(event.target===ask)ask.close()});
+ask.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.matches('input:not([type=checkbox])')){event.preventDefault();ask.querySelector('footer .btn:last-child').click()}});
+const question=(title,text,...actions)=>modal('',title,el('p',{},text),...actions);
+const sure=(title,text,name,run)=>question(title,text,['Cancel','secondary'],[name,'danger',run]);
+/** Carbon's overflow menu: [name, what it does, whether it deletes]. */
+function menu(at,choices){
+  const open=document.querySelector('.menu');if(open){open.shut();if(open.at===at)return}
+  const list=el('div',{class:'menu',role:'menu'},choices.map(([name,run,harm])=>el('button',{role:'menuitem',class:harm?'harm':'',onclick:()=>{shut();run()}},name)));
+  const away=event=>{if(!list.contains(event.target)&&!at.contains(event.target))shut()};
+  const shut=()=>{list.remove();document.removeEventListener('mousedown',away);at.setAttribute('aria-expanded','false')};
+  list.shut=shut;list.at=at;
+  list.addEventListener('keydown',event=>{
+    const all=[...list.children],now=all.indexOf(document.activeElement),step={ArrowDown:1,ArrowUp:-1}[event.key];
+    if(step){event.preventDefault();all[(now+step+all.length)%all.length].focus()}
+    if(event.key==='Escape'||event.key==='Tab'){event.preventDefault();shut();at.focus()}
+  });
+  document.body.append(list);document.addEventListener('mousedown',away);at.setAttribute('aria-expanded','true');
+  const box=at.getBoundingClientRect(),low=box.bottom+list.offsetHeight>innerHeight;
+  list.style.left=Math.max(8,box.right+scrollX-list.offsetWidth)+'px';list.style.top=(low?box.top-list.offsetHeight:box.bottom)+scrollY+'px';
+  list.firstChild.focus();
+}
+
+async function call(path,body){
+  let answer;
+  try{answer=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})}
+  catch(gone){status.textContent='Phone not reachable';status.className='bad';throw Object.assign(new Error('The phone cannot be reached. Is COBIT still started in its PC tab?'),{lost:true})}
+  status.textContent='Connected to the phone';status.className='';
+  const data=await answer.json();
+  if(answer.status===401){pair();throw Object.assign(new Error(data.error),{quiet:true})}
+  if(!answer.ok)throw new Error(data.error);
+  return data;
+}
+/** Changes go to the phone one after another, then the page shows what it has now. */
+function act(body,then){
+  busy++;
+  const job=queue.then(async()=>{
+    const answer=await call('/api/do',typeof body==='function'?body():body);
+    if(then)then(answer);
+    await load();
+    return answer;
+  });
+  queue=job.catch(()=>{}).then(()=>{busy--});
+  return job.catch(error=>{if(!error.quiet)toast(error.message,true);throw error});
+}
+const run=(body,then)=>act(body,then).catch(()=>{});
+
+async function load(){
+  const next=await call('/api/state');
+  let open=null;
+  if(view.book){try{open=await call('/api/book?id='+encodeURIComponent(view.book))}catch(error){if(error.lost||error.quiet)throw error;view={tab:view.tab}}}
+  state=next;seen=next.change;book=open;draw();
+}
+async function go(to){view=to;fresh();document.getElementById('toast').replaceChildren();scrollTo(0,0);try{await load()}catch(error){if(!error.quiet)toast(error.message,true)}}
+
+/** Draws the page anew and puts back the place and whatever was typed but not stored yet. */
+function draw(){
+  const typed=[...page.querySelectorAll('[data-key]')].filter(field=>field.value!==field.dataset.saved).map(field=>[real(field.dataset.key),field.value,field.classList.contains('bad')]);
+  const here=document.activeElement,key=here&&here.dataset&&here.dataset.key,from=key&&here.selectionStart,to=key&&here.selectionEnd;
+  shell();
+  page.replaceChildren(...(book?bill():view.list&&state.lists.some(list=>list.id===view.list)?items(state.lists.find(list=>list.id===view.list)):tabs()));
+  const at=name=>page.querySelector('[data-key="'+CSS.escape(name)+'"]');
+  for(const [name,value] of sent){const field=at(real(name));if(field)field.value=field.dataset.saved=value}
+  for(const [name,value,bad] of typed){const field=at(name);if(field){field.value=value;field.classList.toggle('bad',bad)}}
+  if(key){const field=at(real(key));if(field){field.focus();try{if(from!=null)field.setSelectionRange(from,to)}catch(none){}}}
+}
+
+function pair(){
+  book=null;state=null;status.textContent='';shell();
+  const code=el('input',{inputmode:'numeric',autocomplete:'off',maxlength:7,placeholder:'000 000'}),wrong=el('span',{class:'wrong',role:'alert'});
+  const send=async()=>{try{await call('/api/pair',{code:code.value.replace(/\D/g,'')});await load()}catch(error){if(!error.quiet){wrong.textContent=error.message;code.classList.add('bad')}code.select()}};
+  code.addEventListener('keydown',event=>{if(event.key==='Enter')send()});
+  code.addEventListener('input',()=>{wrong.textContent='';code.classList.remove('bad')});
+  page.replaceChildren(el('div',{id:'pair'},el('h1',{},'Connect to the phone'),el('p',{},'The code is on the phone, in COBIT\u2019s PC tab.'),labelled('Code',code,wrong),button('Connect','primary',send,'arrow')));
+  code.focus();
+}
+
+// Carbon's icons, 32 units square.
+const ICONS={
+  add:'M17 15V8h-2v7H8v2h7v7h2v-7h7v-2z',
+  download:'M26 24v4H6v-4H4v4a2 2 0 002 2h20a2 2 0 002-2v-4zM26 14l-1.41-1.41L17 20.17V2h-2v18.17l-7.59-7.58L6 14l10 10z',
+  trash:'M12 12h2v12h-2zM18 12h2v12h-2zM4 6v2h2v20a2 2 0 002 2h16a2 2 0 002-2V8h2V6zm4 22V8h16v20zM12 2h8v2h-8z',
+  copy:'M28 10v18H10V10h18m0-2H10a2 2 0 00-2 2v18a2 2 0 002 2h18a2 2 0 002-2V10a2 2 0 00-2-2zM4 18H2V4a2 2 0 012-2h14v2H4z',
+  arrow:'M18 6l-1.43 1.393L24.15 15H4v2h20.15l-7.58 7.573L18 26l10-10z',
+  close:'M17.41 16L24 9.41 22.59 8 16 14.59 9.41 8 8 9.41 14.59 16 8 22.59 9.41 24 16 17.41 22.59 24 24 22.59z',
+  search:'M29 27.586l-7.552-7.552a11.018 11.018 0 10-1.414 1.414L27.586 29zM4 13a9 9 0 119 9 9.01 9.01 0 01-9-9z',
+  more:'M16 6a2 2 0 100 4 2 2 0 000-4zM16 14a2 2 0 100 4 2 2 0 000-4zM16 22a2 2 0 100 4 2 2 0 000-4z',
+  up:'M16 4L6 14l1.41 1.41L15 7.83V28h2V7.83l7.59 7.58L26 14z',
+  left:'M20 24L10 16l10-8z',right:'M12 8l10 8-10 8z'};
+function drawn(path){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS('http://www.w3.org/2000/svg','path');
+  svg.setAttribute('viewBox','0 0 32 32');svg.setAttribute('class','i');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);svg.append(line);
+  return svg;
+}
+const icon=name=>drawn(ICONS[name]);
+const button=(name,look,run,mark)=>el('button',{class:'btn '+look,onclick:run},name,mark?icon(mark):null);
+const iconic=(name,mark,run,look,more)=>el('button',Object.assign({class:'btn icon '+(look||''),'aria-label':name,onclick:run},more),icon(mark));
+const remove=(name,key,run)=>iconic(name,'trash',run,'',{'data-key':key+'/x','data-saved':''});
+/** The three dots that open an overflow menu. */
+const more=(name,key,choices)=>iconic(name,'more',event=>{event.stopPropagation();menu(event.currentTarget,choices)},'',{'aria-haspopup':'menu','aria-expanded':'false','data-key':key+'/more','data-saved':''});
+const labelled=(name,control,...after)=>el('label',{class:'item'},el('span',{},name),control,after);
+/** A cell of the 2x grid: columns out of 16 on a wide window, out of 8 on a middling one. */
+const cell=(lg,md,node)=>{node.style.setProperty('--lg',lg);node.style.setProperty('--md',md);return node};
+const grid=(...cells)=>el('div',{class:'grid'},cells);
+const crumbs=(name,tab)=>el('nav',{class:'crumbs','aria-label':'Breadcrumb'},el('ol',{},el('li',{},el('button',{onclick:()=>go({tab})},name))));
+const headed=(name,tab,title,...actions)=>el('div',{class:'head'},el('div',{},crumbs(name,tab),el('h1',{},title)),actions);
+const caption=(title,text)=>el('div',{class:'caption'},el('h1',{},title),el('p',{},text));
+const empty=(title,text,action)=>el('div',{class:'empty'},el('h2',{},title),el('p',{},text),action);
+const table=(look,widths,heads,body)=>el('div',{class:'scroll '+look},el('table',{},el('colgroup',{},widths.map(wide=>el('col',{style:'width:'+wide}))),el('thead',{},el('tr',{},heads.map(head=>head instanceof Node?head:el('th',{class:head[1]||'',scope:'col'},head[0])))),body));
+
+/** What is searched, sorted, ticked and paged in the list on show. */
+let ui;
+const fresh=()=>{ui={search:'',sort:'',down:false,page:0,size:20,picked:new Set(),year:null}};
+fresh();
+const finder=hint=>{const input=el('input',{type:'text',placeholder:hint,'aria-label':hint,value:ui.search,'data-key':'search','data-saved':ui.search,autocomplete:'off'});
+  input.addEventListener('input',()=>{ui.search=input.value;ui.page=0;ui.picked.clear();input.dataset.saved=input.value;draw()});
+  input.addEventListener('keydown',event=>{if(event.key==='Escape'&&input.value){input.value='';input.dispatchEvent(new Event('input'))}});
+  return el('div',{class:'search'},icon('search'),input)};
+
+function shell(){
+  document.getElementById('about').replaceChildren(...(state?['COBIT '+state.version+' \u00b7 Contractor Billing Tool \u00b7 Developed by ',el('a',{href:state.site,target:'_blank',rel:'noopener noreferrer'},state.developer)]:[]));
+  document.getElementById('nav').replaceChildren(...(state?[['Bills','bills'],['Estimates','estimates'],['Item lists','lists'],['Contractor','profile']].map(([name,tab])=>
+    el('button',{'aria-current':view.tab===tab?'page':null,onclick:()=>go({tab})},name)):[]));
+}
+
+/** Carbon's data table in full: title, toolbar with search, batch actions, sorted columns, a menu in every row and pages. */
+function listing(it){
+  const wanted=ui.search.trim().toLowerCase();
+  let rows=it.rows.filter(one=>!wanted||it.words(one).toLowerCase().includes(wanted));
+  const by=it.columns.find(one=>one.name===ui.sort);
+  if(by){const way=ui.down?-1:1;rows=rows.slice().sort((a,b)=>{const x=by.by(a),y=by.by(b);return way*(typeof x==='number'?x-y:x.localeCompare(y,undefined,{numeric:true,sensitivity:'base'}))})}
+  for(const id of ui.picked)if(!rows.some(one=>one.id===id))ui.picked.delete(id);
+  const last=Math.max(0,Math.ceil(rows.length/ui.size)-1);ui.page=Math.min(ui.page,last);
+  const from=ui.page*ui.size,shown=rows.slice(from,from+ui.size),all=shown.length>0&&shown.every(one=>ui.picked.has(one.id));
+  const tick=(name,key,on,some,run)=>{const box=el('input',{type:'checkbox','aria-label':name,'data-key':key+'/tick','data-saved':'on',onclick:event=>event.stopPropagation(),onchange:run});box.checked=on;box.indeterminate=some;return box};
+  const heads=[el('th',{class:'c',scope:'col'},tick('Select all rows','all',all,!all&&ui.picked.size>0,()=>{for(const one of shown)all?ui.picked.delete(one.id):ui.picked.add(one.id);draw()})),
+    ...it.columns.map(one=>{const on=ui.sort===one.name;return el('th',{class:'s '+(one.look||''),scope:'col','aria-sort':on?(ui.down?'descending':'ascending'):null},
+      el('button',{'data-key':'sort/'+one.name,'data-saved':'',onclick:()=>{if(!on){ui.sort=one.name;ui.down=false}else if(!ui.down)ui.down=true;else ui.sort='';draw()}},one.name,icon('up')))}),['','x']];
+  const body=el('tbody',{},shown.map(one=>{
+    const picked=ui.picked.has(one.id),open=()=>go(it.to(one));
+    return el('tr',{class:'open','aria-selected':String(picked),onclick:open},
+      el('td',{class:'c',onclick:event=>event.stopPropagation()},tick('Select '+it.name(one),one.id,picked,false,()=>{picked?ui.picked.delete(one.id):ui.picked.add(one.id);draw()})),
+      it.columns.map((column,i)=>el('td',{class:(column.look||'')+(column.strong?' sum':'')},i?column.show(one):el('button',{class:'name',onclick:event=>{event.stopPropagation();open()}},column.show(one)))),
+      el('td',{class:'x'},more('Options for '+it.name(one),one.id,[['Open',open],...it.choices(one),['Delete',()=>it.drop([one]),true]])));
+  }));
+  const count=ui.picked.size,toolbar=el('div',{class:'toolbar'},finder(it.hint),it.filter||null,button(it.add,'primary',it.make,'add'),
+    count?el('div',{class:'batch'},el('span',{},count+(count===1?' item selected':' items selected')),button('Delete','ghost',()=>it.drop(it.rows.filter(one=>ui.picked.has(one.id))),'trash'),button('Cancel','ghost',()=>{ui.picked.clear();draw()})):null);
+  const pages=it.rows.length>10?el('div',{class:'pages'},
+    el('label',{},'Items per page:',el('select',{'data-key':'size/','data-saved':String(ui.size),onchange:event=>{ui.size=+event.target.value;event.target.dataset.saved=event.target.value;ui.page=0;draw()}},[10,20,50,100].map(size=>el('option',{selected:size===ui.size},size)))),
+    el('span',{},(rows.length?from+1:0)+'–'+(from+shown.length)+' of '+rows.length+(rows.length===1?' item':' items')),el('span',{class:'of'},'Page '+(ui.page+1)+' of '+(last+1)),
+    iconic('Previous page','left',()=>{ui.page--;draw()},'',{disabled:ui.page===0,'data-key':'page/back','data-saved':''}),iconic('Next page','right',()=>{ui.page++;draw()},'',{disabled:ui.page===last,'data-key':'page/next','data-saved':''})):null;
+  return [el('div',{class:'table'},caption(it.title,it.about),toolbar,shown.length||!wanted?table('list',['40px',...it.columns.map(one=>one.wide),'40px'],heads,body):empty('No matches','Nothing here has \u201c'+ui.search.trim()+'\u201d in it.',button('Clear search','tertiary',()=>{ui.search='';draw()})),pages)];
+}
+/** Deletes one after another, then says so. */
+const drop=(rows,act,done)=>{Promise.all(rows.map(one=>run({act,id:one.id}))).then(()=>{ui.picked.clear();draw();toast(done)})};
+const some=(count,one)=>count+' '+one+(count===1?'':'s');
+
+function newBill(estimate){
+  const word=estimate?'estimate':'bill';
+  const work=el('input',{autocomplete:'off'}),client=el('input',{autocomplete:'off'}),kind=el('select',{},state.kinds.map(one=>el('option',{value:one.kind},one.name))),list=el('select',{},el('option',{value:''},state.lists.length?'Choose later':'No item lists yet'),state.lists.map((one,i)=>el('option',{value:one.id,selected:i===0},one.title)));
+  modal(estimate?'Estimates':'Bills','New '+word,grid(cell(16,8,labelled('Name of work',work)),cell(16,8,labelled('Client',client)),...(estimate?[]:[cell(16,8,labelled('Type of bill',kind))]),cell(16,8,labelled('Rates from',list))),['Cancel','secondary'],['Create '+word,'primary',()=>{
+    const values={work:work.value.trim(),client:client.value.trim(),kind:estimate?'':kind.value},rates=list.value;let id;
+    act({act:'newBook',estimate:!!estimate},made=>{id=made.id}).then(async()=>{
+      for(const [name,value] of Object.entries(values))if(value)await act({act:'bookField',id,field:name,value});
+      if(rates)await act({act:'apply',id,list:rates});
+      await go({tab:estimate?'estimates':'bills',book:id});
+    }).catch(()=>{});
+  }]);
+}
+function newList(){
+  const name=el('input',{autocomplete:'off'});
+  modal('Item lists','New item list',labelled('Name of the list',name),['Cancel','secondary'],['Create list','primary',()=>{
+    const value=name.value.trim();let id;
+    act({act:'newList'},made=>{id=made.id}).then(async()=>{if(value)await act({act:'listName',id,value});await go({tab:'lists',list:id})}).catch(()=>{});
+  }]);
+}
+/** Makes a bill from an estimate, which stays as it is. */
+function convert(estimate){
+  const kind=el('select',{},state.kinds.map(one=>el('option',{value:one.kind},one.name))),what=el('select',{},el('option',{value:'yes'},'Items, rates and measurements'),el('option',{value:''},'Items and rates only'));
+  modal(estimate.label,'Make a bill',grid(cell(16,8,labelled('Type of bill',kind)),cell(16,8,labelled('Bring over',what))),['Cancel','secondary'],['Make bill','primary',()=>{
+    let id;act({act:'convert',id:estimate.id,kind:kind.value,measures:!!what.value},made=>{id=made.id}).then(()=>go({tab:'bills',book:id})).then(()=>toast(book.label+' made. '+estimate.label+' stays as it is.')).catch(()=>{});
+  }]);
+}
+const termsBox=(props)=>el('textarea',Object.assign({rows:6,'aria-label':'Terms and conditions, one on each line'},props),state.terms);
+/** The rates of a list as a quotation under the contractor's terms. */
+function quotation(list){
+  if(!list.items.length)return toast('This list has no items yet.',true);
+  const open=list.items.filter(item=>!item.rate).length;
+  if(open)return toast(some(open,'item')+(open===1?' has':' have')+' no rate. Set it before you quote.',true);
+  const work=el('input',{autocomplete:'off',value:list.work}),client=el('input',{autocomplete:'off',value:list.client}),number=el('input',{autocomplete:'off',value:list.number}),terms=termsBox();
+  const make=async then=>{
+    let file;
+    try{await act({act:'terms',value:terms.value});await act({act:'quotation',id:list.id,work:work.value,client:client.value,number:number.value},made=>{file=made.file});if(await fetched('/quotation?id='+encodeURIComponent(list.id),file)&&then)then(file)}catch(error){}
+  };
+  modal(list.title,'Export as quotation',grid(cell(16,8,labelled('Name of work',work)),cell(10,5,labelled('Client',client)),cell(6,3,labelled('Quotation no.',number)),cell(16,8,labelled('Terms and conditions, one on each line',terms))),
+    ['Cancel','secondary'],['WhatsApp','secondary',()=>{make(send)}],['Download PDF','primary',()=>{make()}]);
+}
+/** Puts a backup file from this PC in place of what is on the phone, once that is agreed to. */
+function restore(){
+  const pick=el('input',{type:'file',accept:'.json,application/json',onchange:async()=>{
+    const from=pick.files[0];if(!from)return;
+    try{
+      if(from.size>20*1024*1024)throw new Error('That file is too large for a backup.');
+      const file=await from.text(),found=await call('/api/do',{act:'checkBackup',file});
+      sure('Restore this backup?','It has '+found.contents+', from '+found.made.replace('T',' ')+'. It takes the place of everything on the phone, of which a copy is saved in the phone\u2019s Downloads/COBIT first.','Restore',()=>run({act:'restore',file},()=>toast('Backup restored.')));
+    }catch(error){if(!error.quiet)toast(error.message,true)}
+  }});
+  pick.click();
+}
+
+const duplicate=list=>run({act:'duplicateList',id:list.id},made=>{fresh();view={tab:'lists',list:made.id};toast('New version made. '+list.title+' stays as it is.')});
+const dropBills=(rows,then)=>sure(rows.length===1?'Delete '+(rows[0].work||rows[0].label)+'?':'Delete '+some(rows.length,rows[0].estimate?'estimate':'bill')+'?','The measurements go too. This cannot be undone.','Delete',()=>{if(then)then();drop(rows,'deleteBook',some(rows.length,rows[0].estimate?'estimate':'bill')+' deleted')});
+const dropLists=(rows,then)=>sure(rows.length===1?'Delete '+rows[0].title+'?':'Delete '+rows.length+' item lists?','Bills made with '+(rows.length===1?'it':'them')+' keep their rates. Other versions stay.','Delete',()=>{if(then)then();drop(rows,'deleteList',some(rows.length,'item list')+' deleted')});
+
+/** Carbon's file uploader, for the contractor's logo. The picture is made as small as a bill needs before it is sent, whatever its kind. */
+function uploader(){
+  const pick=el('input',{type:'file',accept:'image/*',hidden:true,onchange:()=>{if(pick.files[0])take(pick.files[0])}});
+  const wrong=el('span',{class:'wrong',role:'alert'});
+  const take=async file=>{
+    try{
+      if(file.size>20*1024*1024)throw new Error('That picture is over 20 MB.');
+      const data=await new Promise((done,fail)=>{const reader=new FileReader();reader.onload=()=>done(reader.result);reader.onerror=()=>fail(new Error('That file cannot be read.'));reader.readAsDataURL(file)});
+      const picture=new Image();
+      await new Promise((done,fail)=>{picture.onload=done;picture.onerror=()=>fail(new Error('That is not a picture. Use PNG, JPEG or SVG.'));picture.src=data});
+      const wide=picture.naturalWidth||600,tall=picture.naturalHeight||300,scale=Math.min(1000/wide,500/tall,/svg/.test(file.type)?99:1);
+      const sheet=el('canvas',{width:Math.max(1,Math.round(wide*scale)),height:Math.max(1,Math.round(tall*scale))});
+      sheet.getContext('2d').drawImage(picture,0,0,sheet.width,sheet.height);
+      await act({act:'logo',file:sheet.toDataURL('image/png').split(',')[1]});toast('The logo is on your bills from now on.');
+    }catch(error){if(!error.quiet)wrong.textContent=error.message}
+  };
+  const drop=el('button',{class:'drop','data-key':'logo/pick','data-saved':'',onclick:()=>pick.click(),
+    ondragover:event=>{event.preventDefault();drop.classList.add('over')},ondragleave:()=>drop.classList.remove('over'),
+    ondrop:event=>{event.preventDefault();drop.classList.remove('over');if(event.dataTransfer.files[0])take(event.dataTransfer.files[0])}},state.logo?'Drag a new picture here or click to replace it':'Drag your logo here or click to upload');
+  return el('div',{class:'upload'},el('strong',{},'Company logo'),el('p',{},'PNG, JPEG or SVG, best on a white or clear background.'),
+    el('div',{},state.logo?el('div',{class:'paper'},el('img',{src:'/logo?'+state.logo,alt:'Company logo'})):null,drop,
+      state.logo?iconic('Remove the logo','trash',()=>sure('Remove the logo?','Bills are printed without it from then on.','Remove',()=>run({act:'logo',file:''}))):null),wrong,pick);
+}
+
+function tabs(){
+  if(view.tab==='profile')return [el('div',{class:'stack'},el('div',{class:'head',style:'max-width:800px'},el('div',{},el('h1',{},'Contractor'),el('p',{},'Printed at the top of every bill. Leave out what you do not need.')),button('Restore','ghost',restore),button('Back up','tertiary',()=>fetched('/backup',''),'download')),
+    el('div',{class:'stack',style:'max-width:800px'},uploader(),grid(...state.profile.map(one=>cell(one.field==='name'||one.field==='address'?16:8,one.field==='name'||one.field==='address'?8:4,labelled(one.label,field('profile/'+one.field,one.value,input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'profile',field:one.field,value:input.value})))))),
+    labelled('Quotation terms and conditions, one on each line',(()=>{const box=termsBox({'data-key':'profile/terms','data-saved':state.terms});box.addEventListener('blur',()=>{if(box.value!==box.dataset.saved)store(Object.assign([box],{changed:box.dataset.key}),{act:'terms',value:box.value})});return box})())))];
+  if(view.tab==='bills'||view.tab==='estimates')return books(view.tab==='estimates');
+  if(!state.lists.length)return [empty('Make your first item list','It holds your items of work and their rates. Bills take both from it.',button('New item list','primary',newList,'add'))];
+  return listing({title:'Item lists',about:'Items of work with their rates. A new version leaves the earlier one as it is.',hint:'Search item lists',add:'New item list',make:newList,rows:state.lists,
+    name:one=>one.title,words:one=>one.title,to:one=>({tab:'lists',list:one.id}),choices:one=>[['Export as quotation',()=>quotation(one)],['New version',()=>duplicate(one)]],drop:rows=>dropLists(rows),
+    columns:[{name:'Name',wide:'auto',show:one=>one.name||'Item list',by:one=>one.name||'Item list'},{name:'Version',wide:'20%',show:one=>'v'+one.version,by:one=>+one.version},{name:'Items',wide:'20%',look:'n',show:one=>one.items.length,by:one=>one.items.length}]});
+}
+/** The bills or the estimates, of one financial year or of all. */
+function books(estimate){
+    const all=state.books.filter(one=>one.estimate===estimate),years=[...new Set(all.map(one=>one.year).filter(Boolean))].sort().reverse(),year=ui.year===''||years.includes(ui.year)?ui.year:years[0]||'';
+    if(estimate&&!all.length)return [empty('Make your first estimate','Price the work before it starts. When it does, the estimate can be made into a bill.',button('New estimate','primary',()=>newBill(true),'add'))];
+    const filter=years.length?el('select',{class:'year','aria-label':'Financial year','data-key':'year/','data-saved':year,onchange:event=>{ui.year=event.target.value;event.target.dataset.saved=event.target.value;ui.page=0;ui.picked.clear();draw()}},years.map(one=>el('option',{value:one,selected:one===year},'FY '+one)),el('option',{value:'',selected:!year},'All years')):null;
+    if(!all.length)return [state.lists.length?empty('Make your first bill','Measure the work, and the amounts follow from your rates.',button('New bill','primary',newBill,'add'))
+      :empty('Start with an item list','It holds your items of work and their rates. Bills take both from it.',button('New item list','primary',newList,'add'))];
+    return listing({title:estimate?'Estimates':'Bills',about:estimate?'What the work is likely to cost, excluding taxes':'Measurement books and their amounts, excluding taxes',hint:estimate?'Search estimates':'Search bills',add:estimate?'New estimate':'New bill',make:()=>newBill(estimate),rows:all.filter(one=>!year||one.year===year),filter,
+      name:one=>one.work||one.label,words:one=>[one.work,one.client,one.label,one.date,state.statuses[one.status]].join(' '),to:one=>({tab:estimate?'estimates':'bills',book:one.id}),choices:one=>estimate?[['Make a bill',()=>convert(one)]]:[],drop:rows=>dropBills(rows),
+      columns:[{name:'Work',wide:'auto',show:one=>one.work||one.label,by:one=>one.work||one.label},{name:'Client',wide:'18%',show:one=>one.client,by:one=>one.client},
+        {name:estimate?'Estimate':'Bill',wide:'13%',show:one=>one.label,by:one=>String(one.number)},{name:'Date',wide:'12%',show:one=>one.date,by:one=>Date.parse(one.date)||0},
+        {name:'Status',wide:'15%',show:one=>state_tag(one),by:one=>Object.keys(state.statuses).indexOf(one.status)},
+        {name:'Amount',wide:'22%',look:'n',strong:true,show:one=>[one.open?el('span',{class:'tag'},one.open+(estimate?' not priced':' not billed')):null,'₹ '+one.total],by:one=>parseFloat(String(one.total).replace(/,/g,'').replace('−','-'))||0}]});
+}
+const state_tag=one=>el('span',{class:'tag '+one.status},state.statuses[one.status]);
+
+/** A field that is stored when it is left. */
+function field(key,value,save,props){
+  const input=el('input',Object.assign({'data-key':key,'data-saved':value,value,autocomplete:'off'},props));
+  input.addEventListener('blur',()=>{if(input.value!==input.dataset.saved)save(input)});
+  input.addEventListener('keydown',event=>{
+    if(event.key==='Enter'){const all=[...page.querySelectorAll('input[data-key]')];(all[all.indexOf(input)+1]||input).focus();if(document.activeElement===input)input.blur()}
+    if(event.key==='Escape'){input.value=input.dataset.saved==='\u0000'?'':input.dataset.saved;input.classList.remove('bad');input.blur()}
+  });
+  return input;
+}
+/** Sends these fields together; the ones refused stay as typed, marked in red. */
+function store(fields,body,then){
+  const values=fields.map(one=>[one.dataset.key,one.value]);
+  for(const one of fields){one.dataset.saved=one.value;one.classList.remove("bad");sent.set(one.dataset.key,one.value)}
+  const arrived=()=>{for(const [key,value] of values)if(sent.get(key)===value)sent.delete(key)};
+  return act(body,answer=>{arrived();if(then)then(answer)}).catch(()=>{
+    arrived();
+    // In a row of measurements the one at fault is a figure with something else in it, which need not be the one just left.
+    const odd=values.filter(one=>/^[^\/]+\/[1-4]$/.test(one[0])&&/[^\d\s.,'"\u2032\u2033\u2212+-]/.test(one[1]));
+    const left=values.find(one=>one[0]===fields.changed),mark=odd.length?odd:[left];
+    for(const [key,value] of new Set([...mark,left])){const now=page.querySelector("[data-key=\""+CSS.escape(real(key))+"\"]")||page.querySelector("[data-key=\""+CSS.escape(key)+"\"]");
+    if(now){if(now.value===now.dataset.saved)now.value=value;now.dataset.saved="\u0000";now.classList.toggle("bad",mark.some(one=>one[0]===key))}}
+  });
+}
+
+/** Ticks items of the list to bring into the bill. */
+function addItems(id,from,left){
+  const picked=new Set(),rows=left.map(item=>{const box=el('input',{type:'checkbox',onchange:()=>box.checked?picked.add(item.key):picked.delete(item.key)});return [item.name.toLowerCase(),el('label',{},box,el('span',{},item.name),el('small',{class:item.rate?'':'bad'},item.rate?'₹ '+item.rate+' per '+item.unit:'No rate set'))]});
+  const hint='Search items of work',input=el('input',{type:'text',placeholder:hint,'aria-label':hint,autocomplete:'off',oninput:()=>{for(const [name,row] of rows)row.style.display=name.includes(input.value.trim().toLowerCase())?'':'none'}});
+  modal(from.title,'Add items of work',[el('div',{class:'search',style:'height:32px'},icon('search'),input),el('div',{class:'checks'},rows.map(row=>row[1]))],['Cancel','secondary'],['Add','primary',()=>{
+    if(!picked.size){toast('Tick the items to add',true);return false}
+    for(const item of left)if(picked.has(item.key))run({act:'addEntry',id,list:from.id,key:item.key});
+  }]);
+}
+
+function bill(){
+  const id=book.id,estimate=book.estimate,locked=book.status==='final',word=estimate?'Estimate':'Bill';
+  const text=(name,hint,type)=>labelled(hint,field('bill/'+name,book[name],input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'bookField',id,field:name,value:input.value}),{type:type||'text'}));
+  const list=el('select',{onchange:()=>{if(list.value)run({act:'apply',id,list:list.value},done=>toast(done.missing?done.missing+(done.missing===1?' item is':' items are')+' not in '+done.title+' and kept the old rate.':'Rates of '+done.title+' applied.'))}},
+    state.lists.some(one=>one.id===book.list)?null:el('option',{value:''},book.rates||'Choose rates'),state.lists.map(one=>el('option',{value:one.id,selected:one.id===book.list},one.title)));
+  const kind=el('select',{onchange:()=>run({act:'bookField',id,field:'kind',value:kind.value})},state.kinds.map(one=>el('option',{value:one.kind,selected:one.kind===book.kind},one.name)));
+  const stage=el('select',{class:'state','aria-label':'Status',onchange:()=>run({act:'status',id,value:stage.value})},Object.entries(state.statuses).map(([key,name])=>el('option',{value:key,selected:key===book.status},name)));
+  const unit=(name,on)=>el('button',{'aria-pressed':String(book.imperial===on),onclick:()=>run({act:'imperial',id,value:on})},name);
+  const from=state.lists.find(one=>one.id===book.list),left=from?from.items.filter(item=>!book.entries.some(entry=>entry.key===item.key)):[];
+  const adding=button('Add items','primary',()=>addItems(id,from,left),'add');adding.disabled=!left.length;
+  const body=el('tbody'),size=book.imperial?' (ft in)':' (m)';
+  book.entries.forEach((entry,n)=>{
+    body.append(el('tr',{class:'entry'},el('td',{},n+1),el('td',{colspan:5},entry.name,entry.rate?el('small',{},'₹ '+entry.rate+' per '+entry.unit):el('small',{class:'bad'},'No rate set')),
+      el('td',{class:entry.quantity?'n':'n bad'},entry.quantity?entry.quantity+' '+entry.unit:'Check'),el('td',{class:entry.amount?'n':'n bad'},entry.amount?'₹ '+entry.amount:estimate?'Not priced':'Not billed'),
+      el('td',{class:'x'},remove('Remove '+entry.name,entry.key,()=>{const go=()=>run({act:'deleteEntry',id,key:entry.key});entry.rows.length?sure('Remove '+entry.name+'?','Its measurements go too.','Remove',go):go()}))));
+    for(const row of [...entry.rows,...locked?[]:[{id:token(id+entry.key),cells:['','','','',''],quantity:'',problem:'',fresh:true}]]){
+      const fields=[];
+      const save=input=>{const cells=fields.map(one=>one.value);store(Object.assign(fields.slice(),{changed:input.dataset.key}),()=>({act:'row',id,key:entry.key,cells,row:row.fresh?ids[row.id]||'':row.id}),made=>{if(row.fresh)ids[row.id]=made.row})};
+      ['Description','Nos','Length','Breadth','Height/Depth'].forEach((name,i)=>fields.push(field(row.id+'/'+i,row.cells[i],save,{'aria-label':name,placeholder:row.fresh&&i===0?'Add a measurement':''})));
+      body.append(el('tr',{},el('td',{}),fields.map((one,i)=>el('td',{class:i?'f n':'f'},one)),el('td',{class:row.problem?'n bad':'n',title:row.problem},row.problem||row.quantity),el('td',{}),
+        el('td',{class:'x'},row.fresh?null:remove('Delete this measurement',row.id,()=>run({act:'deleteRow',id,key:entry.key,row:row.id})))));
+    }
+  });
+  const rates=labelled('Rates from',list);rates.classList.add('inline');
+  const stack=el('div',{class:'stack'},
+    headed(estimate?'Estimates':'Bills',view.tab,book.work||book.label,stage,button('Download PDF','tertiary',pdf,'download'),button('Share on WhatsApp',estimate?'tertiary':'primary',whatsapp,'arrow'),estimate?button('Make bill','primary',()=>convert(book),'add'):null,
+      more('Options for this '+word.toLowerCase(),'bill',[['Delete '+word.toLowerCase(),()=>dropBills([book],()=>{fresh();view={tab:view.tab}}),true]])),
+    locked?note('info','Finalised.','To edit it, set its status back to '+state.statuses.draft+' or '+state.statuses.processing+'.'):null,
+    grid(cell(estimate?6:5,8,text('work','Name of work')),cell(estimate?5:3,4,text('client','Client')),estimate?null:cell(3,4,labelled('Type of bill',kind)),cell(2,4,text('number',word+' no.')),cell(3,4,text('date',word+' date','date'))),
+    book.open?note('warning',some(book.open,'item')+(estimate?' not priced.':' not billed.'),'Check the rate and the measurements.'):null,
+    el('div',{class:'table'},el('div',{class:'toolbar free'},rates,el('div',{class:'switch',role:'group','aria-label':'Units'},unit('Metric',false),unit('Imperial',true)),adding),
+      book.entries.length?table('sheet',['4%','auto','8%','12%','12%','12%','12%','14%','40px'],[['Sl'],['Description'],['Nos','n'],['Length'+size,'n'],['Breadth'+size,'n'],['Height'+size,'n'],['Quantity','n'],['Amount','n'],['','x']],body)
+        :empty('No items yet',from?'Add the items of work you measured.':'Choose an item list under Rates from first.',null)),
+    el('div',{class:'tile'},el('p',{},book.from?'From '+book.from+'. ':'','Financial year '+book.year+'. GST and other taxes are not included.'),
+      el('div',{class:'off'},labelled('Discount %',field('bill/discount',book.discount,input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'bookField',id,field:'discount',value:input.value}),{inputmode:'decimal',placeholder:'0',class:'discount'}))),
+      el('div',{},el('p',{},book.discount?'\u20b9 '+book.gross+' less \u20b9 '+book.less:estimate?'Estimated, excluding taxes':'Total excluding taxes'),el('b',{},'₹ '+book.total),book.discount?el('p',{},'Net, excluding taxes'):null)));
+  if(locked)for(const one of stack.querySelectorAll('.grid input,.grid select,.table input,.table select,.table button,.tile input'))one.disabled=true;
+  return [stack];
+}
+
+function items(list){
+  const id=list.id,body=el('tbody'),wanted=ui.search.trim().toLowerCase();
+  [...list.items,{key:token(id),name:'',unit:'Nos',rate:'',fresh:true}].forEach((item,n)=>{
+    if(wanted&&(item.fresh||!item.name.toLowerCase().includes(wanted)))return;
+    let name,rate,unit;
+    const save=input=>{
+      // A new item is stored once it has a name.
+      if(!name.value.trim()){if(!item.fresh){name.classList.add('bad');toast('An item needs a name.',true)}return}
+      const now={act:'item',id,name:name.value,unit:unit.value,rate:rate.value};
+      store(Object.assign([name,unit,rate],{changed:input.dataset.key}),()=>({...now,key:item.fresh?ids[item.key]||'':item.key}),made=>{if(item.fresh)ids[item.key]=made.key});
+    };
+    name=field(item.key+'/name',item.name,save,{'aria-label':'Item of work',placeholder:item.fresh?'Add an item of work':''});
+    rate=field(item.key+'/rate',item.rate,save,{'aria-label':'Rate',placeholder:item.fresh?'':'not set',inputmode:'decimal'});
+    unit=el('select',{'aria-label':'Unit','data-key':item.key+'/unit','data-saved':item.unit,onchange:()=>save(unit)},state.units.map(one=>el('option',{selected:one===item.unit},one)));
+    body.append(el('tr',{},el('td',{},item.fresh?'':n+1),el('td',{class:'f'},name),el('td',{class:'f'},unit),el('td',{class:'f n'},rate),el('td',{class:'x'},item.fresh?null:remove('Delete '+item.name,item.key,()=>sure('Delete '+item.name+'?','Bills that have it keep it with its rate.','Delete',()=>run({act:'deleteItem',id,key:item.key}))))));
+  });
+  return [el('div',{class:'stack'},headed('Item lists','lists',list.title,button('Export as quotation','tertiary',()=>quotation(list),'download'),button('Duplicate as new version','primary',()=>duplicate(list),'copy'),
+      more('Options for this list','list',[['Delete list',()=>dropLists([list],()=>{fresh();view={tab:'lists'}}),true]])),
+    grid(cell(6,4,labelled('Name of the list',field('list/name',list.name,input=>store(Object.assign([input],{changed:input.dataset.key}),{act:'listName',id,value:input.value}))))),
+    el('div',{class:'table'},el('div',{class:'toolbar'},finder('Search items of work')),
+      body.children.length?table('sheet',['6%','auto','16%','24%','40px'],[['Sl'],['Item of work'],['Unit'],['Rate (₹), excluding taxes','n'],['','x']],body):empty('No matches','No item of work has \u201c'+ui.search.trim()+'\u201d in it.',button('Clear search','tertiary',()=>{ui.search='';draw()}))))];
+}
+
+/** Downloads a file once every change has reached the phone; without a name it takes the phone's. */
+async function fetched(path,name){
+  const spin=el('div',{class:'spin',role:'status','aria-label':'Fetching the file'}),at=page.querySelector('.head');if(at)at.children[0].after(spin);
+  try{
+    await queue;
+    const answer=await fetch(path);
+    if(!answer.ok)throw 0;
+    const link=el('a',{href:URL.createObjectURL(await answer.blob()),download:name||(answer.headers.get('Content-Disposition')||'').replace(/^.*filename="|"$/g,'')});
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    return true;
+  }catch(error){toast('The file could not be fetched from the phone.',true);return false}
+  finally{spin.remove()}
+}
+async function pdf(){
+  if(!book.entries.length){toast('There are no items of work yet.',true);return false}
+  return fetched('/pdf?id='+encodeURIComponent(book.id),book.file);
+}
+async function whatsapp(){if(await pdf())send(book.file)}
+function send(file){
+  question('Send it on WhatsApp',file+' is in your Downloads folder. Open WhatsApp Web, choose the chat and drag the file into it. A browser is not allowed to attach it by itself.',
+    ['Close','secondary'],['Open WhatsApp Web','primary',()=>window.open('https://web.whatsapp.com/','_blank','noopener')]);
+}
+
+// Work done on the phone meanwhile appears here too.
+setInterval(async()=>{
+  if(!state||busy||document.hidden)return;
+  try{const now=await call('/api/change');if(state&&!busy&&now.change!==seen)await load()}catch(error){}
+},2500);
+page.replaceChildren(el('div',{class:'table','aria-label':'Loading'},[1,2,3,4].map(()=>el('div',{class:'skeleton'}))));
+load().catch(error=>{if(!error.quiet)toast(error.message,true)});
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon: the C of the COBIT logo with its corner mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="31.85" android:translateY="27.2" android:scaleX="0.3315" android:scaleY="0.3315">
+        <path android:fillColor="#F4F4F4"
+            android:pathData="M88,40.5H43.25A43.25,43.25 0,0 0,43.25 127H88V113H43.25A29.25,29.25 0,0 1,43.25 54.5H88Z" />
+        <path android:fillColor="#78A9FF"
+            android:pathData="M73.6,0H133.6V52.5H121.2V12.5H73.6Z" />
+    </group>
+</vector>
