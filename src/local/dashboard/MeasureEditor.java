@@ -3,12 +3,10 @@ package local.dashboard;
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.KeyEvent;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -17,7 +15,7 @@ import android.widget.TextView;
 import java.math.BigDecimal;
 
 /**
- * One measurement row, full screen: the fields and running total on the left, a calculator keypad on the right.
+ * One measurement row, full screen: the fields and running total above, a calculator keypad below.
  * Tapping the description swaps in the app's own letter keyboard.
  */
 final class MeasureEditor {
@@ -57,17 +55,8 @@ final class MeasureEditor {
         }
     }
 
-    /** A full-screen dialog with the system bars kept hidden, shared by both row editors. */
-    static Dialog screen(Activity activity) {
-        Dialog dialog=new Dialog(activity,android.R.style.Theme_Material_NoActionBar_Fullscreen);
-        if(dialog.getWindow()!=null) {
-            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(BLACK));
-            dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-            dialog.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        }
-        return dialog;
-    }
+    /** A full-screen dialog, shared by every page of number keys. */
+    static Dialog screen(Activity activity) { return Popup.window(activity,BLACK); }
 
     /** The row is {description, nos, length, breadth, height}, lengths in metres. Returns the dialog so the caller can watch it close. */
     static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Result result) {
@@ -76,7 +65,7 @@ final class MeasureEditor {
 
     private Dialog open(int number,boolean adding,Result result) {
         Dialog dialog=screen(activity);
-        LinearLayout screen=new LinearLayout(activity); screen.setBackgroundColor(BLACK);
+        LinearLayout screen=column(); screen.setBackgroundColor(BLACK);
         screen.setPadding(dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
         LinearLayout left=column(); left.setPadding(dp(Md.PAD),dp(Md.PAD),dp(Md.PAD),dp(4)); left.setBackground(rounded(PANEL));
         description=label("",Type.TITLE,WHITE,medium); description.setMaxLines(1);
@@ -108,30 +97,28 @@ final class MeasureEditor {
         if(!adding) actions.addView(action("Close",SECONDARY,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save & next",BLUE,()->finish(dialog,result,true)),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save",BLUE,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(0,-1,1));
+        // As wide as their words need.
+        float[] shares=adding?new float[]{1,1.2f,1}:new float[]{1.25f,.8f,1.25f,.8f}; for(int i=0;i<actions.getChildCount();i++) ((LinearLayout.LayoutParams)actions.getChildAt(i).getLayoutParams()).weight=shares[i];
         left.addView(actions,new LinearLayout.LayoutParams(-1,dp(44)));
-        LinearLayout.LayoutParams leftSize=new LinearLayout.LayoutParams(0,-1,10); leftSize.setMargins(0,dp(2),0,dp(2));
-        screen.addView(left,leftSize);
+        screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
 
-        LinearLayout digits=column();
-        for(String[] keys:new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0","."}}) {
+        LinearLayout keys=column();
+        for(String[] names4:new String[][]{{"ft","in","(",")"},{"C","⌫","÷","×"},{"7","8","9","−"},{"4","5","6","+"}}) {
             LinearLayout line=new LinearLayout(activity);
-            for(String name:keys) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,name.equals("0")?2:1));
+            for(String name:names4) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,1));
+            keys.addView(line,new LinearLayout.LayoutParams(-1,0,1));
+        }
+        // The last two rows stand beside a key as tall as both.
+        LinearLayout last=new LinearLayout(activity),digits=column();
+        for(String[] three:new String[][]{{"1","2","3"},{"0","."}}) {
+            LinearLayout line=new LinearLayout(activity);
+            for(String name:three) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,name.equals("0")?2:1));
             digits.addView(line,new LinearLayout.LayoutParams(-1,0,1));
         }
-        LinearLayout.LayoutParams digitSize=new LinearLayout.LayoutParams(0,-1,8); digitSize.setMargins(dp(6),0,0,0);
-        screen.addView(digits,digitSize);
-        LinearLayout pairs=column();
-        for(String[] pair:new String[][]{{"ft","in"},{"(",")"},{"÷","×"},{"−","+"}}) {
-            LinearLayout line=new LinearLayout(activity);
-            for(String name:pair) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,1));
-            pairs.addView(line,new LinearLayout.LayoutParams(-1,0,1));
-        }
-        screen.addView(pairs,new LinearLayout.LayoutParams(0,-1,5));
-        LinearLayout last=column();
-        last.addView(Md.framed(key("C")),new LinearLayout.LayoutParams(-1,0,1));
-        last.addView(Md.framed(key("⌫")),new LinearLayout.LayoutParams(-1,0,1));
-        last.addView(Md.framed(key("Next")),new LinearLayout.LayoutParams(-1,0,2));
-        screen.addView(last,new LinearLayout.LayoutParams(0,-1,3));
+        last.addView(digits,new LinearLayout.LayoutParams(0,-1,3)); last.addView(Md.framed(key("Next")),new LinearLayout.LayoutParams(0,-1,1));
+        keys.addView(last,new LinearLayout.LayoutParams(-1,0,2));
+        LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,Math.min(dp(318),activity.getResources().getDisplayMetrics().heightPixels*45/100)); foot.setMargins(0,dp(6),0,0);
+        screen.addView(keys,foot);
 
         keypad=screen; writing=writer(number);
         android.widget.FrameLayout both=new android.widget.FrameLayout(activity);

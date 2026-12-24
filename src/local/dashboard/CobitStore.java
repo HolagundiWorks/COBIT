@@ -29,18 +29,38 @@ final class CobitStore {
     static synchronized CobitStore of(Context context) { if(one==null) one=new CobitStore(context.getApplicationContext()); return one; }
 
     // Each document has an entry of its own: one that is damaged is passed over, kept, and hides no other.
-    private static final String BOOK="book-", LIST="list-", PROFILE="profile", LOGO="logo", TERMS="terms", CLIENT="client-", CONTRACT="contract-";
+    private static final String BOOK="book-", LIST="list-", PROFILE="profile", LOGO="logo", TERMS="terms", CLIENT="client-", CONTRACT="contract-", UNITS="units";
     private final SharedPreferences data;
     private final Handler main=new Handler(Looper.getMainLooper());
     private final Set<Runnable> watchers=new CopyOnWriteArraySet<>();
     private long change=System.currentTimeMillis();
+    private final Runnable backup;
+    final Trades trades;
 
-    private CobitStore(Context context) { data=context.getSharedPreferences("cobit",Context.MODE_PRIVATE); }
+    private CobitStore(Context context) {
+        try(java.io.InputStream from=context.getAssets().open("items.txt")) { java.io.ByteArrayOutputStream all=new java.io.ByteArrayOutputStream(); byte[] part=new byte[8192]; for(int n;(n=from.read(part))>0;) all.write(part,0,n); trades=new Trades(all.toString("UTF-8")); }
+        catch(java.io.IOException broken) { throw new IllegalStateException(broken); }
+        data=context.getSharedPreferences("cobit",Context.MODE_PRIVATE); backup=()->DailyBackup.run(context);
+        if(!data.contains(UNITS)) unitsOfLatest();
+    }
 
     /** Runs on the main thread after every change, wherever it was made. */
     void watch(Runnable watcher) { watchers.add(watcher); }
     void leave(Runnable watcher) { watchers.remove(watcher); }
     synchronized long change() { return change; }
+
+    /** Lengths are typed and shown in feet and inches rather than metres, in everything that is not finalised. */
+    synchronized boolean imperial() { return !"metric".equals(data.getString(UNITS,"")); }
+    synchronized void setImperial(boolean on) {
+        if(!data.edit().putString(UNITS,on?"imperial":"metric").commit()) throw new IllegalStateException("The phone could not store this");
+        changed();
+    }
+    /** Until 1.6 every bill had units of its own, and a new one took those of the latest. */
+    private void unitsOfLatest() {
+        Cobit.Book latest=null;
+        for(java.util.Map.Entry<String,?> one:data.getAll().entrySet()) if(one.getKey().startsWith(BOOK)) { Cobit.Book book=book(one.getKey().substring(BOOK.length()),(String)one.getValue()); if(book!=null && (latest==null || book.created>latest.created)) latest=book; }
+        if(latest!=null) data.edit().putString(UNITS,latest.imperial?"imperial":"metric").commit();
+    }
 
     static String id() { return UUID.randomUUID().toString(); }
 
@@ -51,8 +71,18 @@ final class CobitStore {
         return books;
     }
 
+    /** The contractor's own first, then version 0 of each chosen trade. */
+    synchronized List<Cobit.ItemList> lists() { List<Cobit.ItemList> lists=own(); for(Trades.Trade trade:trades.chosen(chosen())) lists.add(trades.list(trade.list.id)); return lists; }
+    /** Null until trades are chosen, which stands for all of them. */
+    private String chosen() { return profile().get("trades"); }
+    List<Trades.Trade> chosenTrades() { return trades.chosen(chosen()); }
+    synchronized void setTrade(String id,boolean on) {
+        List<String> now=new ArrayList<>(); for(Trades.Trade one:trades.all.values()) if(one.id.equals(id)?on:chosenTrades().contains(one)) now.add(one.id);
+        editProfile(profile->profile.put("trades",String.join(",",now)));
+    }
+
     /** Newest list first, its versions together with the highest on top. */
-    synchronized List<Cobit.ItemList> lists() {
+    synchronized List<Cobit.ItemList> own() {
         List<Cobit.ItemList> lists=new ArrayList<>();
         java.util.Map<String,Long> newest=new java.util.HashMap<>();
         for(String key:data.getAll().keySet()) if(key.startsWith(LIST)) {
@@ -65,7 +95,12 @@ final class CobitStore {
     }
 
     /** Null if there is none, or it cannot be read. */
-    synchronized Cobit.Book book(String id) { return book(id,data.getString(BOOK+id,null)); }
+    synchronized Cobit.Book book(String id) {
+        Cobit.Book book=book(id,data.getString(BOOK+id,null));
+        // A finalised one stays in the units it was finalised in.
+        if(book!=null && !Cobit.locked(book)) book.imperial=imperial();
+        return book;
+    }
     private static Cobit.Book book(String id,String text) {
         if(text==null) return null;
         try {
@@ -94,7 +129,7 @@ final class CobitStore {
         } catch(JSONException | IllegalArgumentException | ArithmeticException error) { Log.w("Cobit","Could not read a bill",error); return null; }
     }
 
-    synchronized Cobit.ItemList list(String id) { return list(id,data.getString(LIST+id,null)); }
+    synchronized Cobit.ItemList list(String id) { return Trades.is(id)?trades.list(id):list(id,data.getString(LIST+id,null)); }
     private static Cobit.ItemList list(String id,String text) {
         if(text==null) return null;
         try {
@@ -107,7 +142,7 @@ final class CobitStore {
         } catch(JSONException | IllegalArgumentException error) { Log.w("Cobit","Could not read an item list",error); return null; }
     }
 
-    /** A new bill or estimate, with the units and the item list of the latest one. Each of the two is numbered by itself, from 1 in every financial year. */
+    /** A new bill or estimate, with the item list of the latest one. Each of the two is numbered by itself, from 1 in every financial year. */
     synchronized Cobit.Book addBook(boolean estimate) {
         Cobit.Book book=fresh(estimate); write(book);
         return book;
@@ -124,12 +159,13 @@ final class CobitStore {
     private Cobit.Book fresh(boolean estimate) {
         Cobit.Book book=new Cobit.Book(id(),System.currentTimeMillis()); if(estimate) book.kind=Cobit.ESTIMATE;
         List<Cobit.Book> before=books(); List<Cobit.ItemList> lists=lists();
-        book.imperial=before.isEmpty() || before.get(0).imperial;
+        book.imperial=imperial();
         book.date=LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString(); int number=0;
         for(Cobit.Book other:before) if(Cobit.estimate(other)==estimate && Cobit.year(other.date).equals(Cobit.year(book.date)) && other.number.matches("\\d{1,8}")) number=Math.max(number,Integer.parseInt(other.number));
         book.number=String.valueOf(number+1);
         Cobit.ItemList list=before.isEmpty()?null:list(before.get(0).list);
-        if(list==null && !lists.isEmpty()) list=lists.get(0);
+        // Version 0 only if there is no doubt which trade it is.
+        if(list==null && !lists.isEmpty() && (!Trades.is(lists.get(0).id) || lists.size()==1)) list=lists.get(0);
         if(list!=null) Cobit.apply(book,list);
         return book;
     }
@@ -169,7 +205,7 @@ final class CobitStore {
         return true;
     }
     synchronized boolean editList(String id,Consumer<Cobit.ItemList> change) {
-        Cobit.ItemList list=list(id);
+        Cobit.ItemList list=Trades.is(id)?null:list(id);
         if(list==null) return false;
         change.accept(list); write(list);
         return true;
@@ -219,7 +255,7 @@ final class CobitStore {
             }
             write(contract);
         }
-        if(!before.isEmpty() && !before.equals(name)) for(Cobit.ItemList list:lists()) if(Client.same(list.client,before)) { list.client=name; write(list); }
+        if(!before.isEmpty() && !before.equals(name)) for(Cobit.ItemList list:own()) if(Client.same(list.client,before)) { list.client=name; write(list); }
         return client.id;
     }
     private static JSONObject with(JSONObject fields,long created) { try { return fields.put("created",created); } catch(JSONException impossible) { throw new IllegalStateException(impossible); } }
@@ -332,6 +368,7 @@ final class CobitStore {
         JSONObject from=new JSONObject();
         if(text!=null) try { from=new JSONObject(text); } catch(JSONException error) { Log.w("Cobit","Could not read the profile",error); }
         for(String[] field:Cobit.PROFILE) profile.put(field[0],from.optString(field[0]));
+        if(from.has("trades")) profile.put("trades",from.optString("trades"));
         if(text==null) for(Cobit.Book book:books()) if(!book.contractor.isEmpty()) { profile.put("name",book.contractor); break; }
         return profile;
     }
@@ -392,6 +429,7 @@ final class CobitStore {
             edit.putString(key,(String)text);
         }
         boolean done=edit.commit();
+        if(done && !documents.has(UNITS)) unitsOfLatest();
         changed();
         return done;
     }
@@ -402,11 +440,20 @@ final class CobitStore {
         if(key.startsWith(LIST)) return list(key.substring(LIST.length()),text)==null?"damaged":"list";
         if(key.startsWith(CLIENT)) return client(key.substring(CLIENT.length()),text)==null?"damaged":"client";
         if(key.startsWith(CONTRACT)) return contract(key.substring(CONTRACT.length()),text)==null?"damaged":"contract";
-        return "company";
+        return key.equals(UNITS)?"setting":"company";
     }
-    private static boolean document(String key) { return key.startsWith(BOOK) || key.startsWith(LIST) || key.startsWith(CLIENT) || key.startsWith(CONTRACT) || key.equals(PROFILE) || key.equals(LOGO) || key.equals(TERMS); }
+    private static boolean document(String key) { return key.startsWith(BOOK) || key.startsWith(LIST) || key.startsWith(CLIENT) || key.startsWith(CONTRACT) || key.equals(PROFILE) || key.equals(LOGO) || key.equals(TERMS) || key.equals(UNITS); }
+    /** The same for as long as nothing is changed; empty while there is nothing worth a backup. */
+    synchronized String mark() {
+        java.util.TreeMap<String,Object> all=new java.util.TreeMap<>(data.getAll()); all.keySet().removeIf(key->!document(key));
+        if(all.isEmpty() || all.size()==1 && all.containsKey(UNITS)) return "";
+        try { return Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(all.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)),Base64.NO_WRAP); }
+        catch(java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
 
-    private void changed() { change++; for(Runnable watcher:watchers) main.post(watcher); }
+    private void changed() { tell(); main.removeCallbacks(backup); main.postDelayed(backup,5*60*1000); }
+    /** Has the pages drawn again, for news that is not in any document. */
+    synchronized void tell() { change++; for(Runnable watcher:watchers) main.post(watcher); }
 
     private void write(Cobit.Book book) {
         try {

@@ -45,8 +45,7 @@ final class ClientPages {
         for(Contract contract:store.contracts()) if(contract.clientId.equals(client.id))
             view.line(body,contract.title(),contract.label()+"  ·  "+Contract.type(contract.type)[1]+"  ·  "+BillPdf.day(contract.date),contract.value(),"",contract.status,()->view.showContract(contract.id));
         if(body.getChildCount()==0) view.none(body,"Nothing made for this client yet");
-        view.addView(new android.view.View(view.activity),new LayoutParams(1,view.dp(6)));
-        view.addView(view.scroll(view.surface(body)),new LayoutParams(-1,-2));
+        view.addPage(view.surface(body));
         return true;
     }
 

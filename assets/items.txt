@@ -1,0 +1,241 @@
+# COBIT's version 0 item lists: the usual items of work of each trade, without rates.
+#
+# A line is: key | item of work | unit. "= " starts a trade. Rates are left to the contractor: no source was found
+# that could be trusted for them. Items are with material unless they say "labour only".
+# Keys never change: rates find their items by them.
+
+= civil | Civil
+civil-dig-hand | Excavation by hand in ordinary soil, labour only | cu m
+civil-dig-machine | Excavation by machine in ordinary soil | cu m
+civil-dig-rock | Excavation in rock by chiselling | cu m
+civil-backfill | Backfilling with excavated earth, compacted | cu m
+civil-murum | Murum filling, compacted | cu m
+civil-sand | Sand filling in plinth, compacted | cu m
+civil-soling | Stone soling | cu m
+civil-termite | Anti-termite treatment before construction | sq ft
+civil-pcc | Plain cement concrete 1:4:8 | cu m
+civil-rcc-footing | RCC M20 in footings, steel and shuttering extra | cu m
+civil-rcc-beam | RCC in columns and beams, steel and shuttering extra | cu m
+civil-rcc-slab | RCC in slabs, steel and shuttering extra | cu m
+civil-rcc-lintel | RCC in chajjas and lintels, steel and shuttering extra | cu m
+civil-rcc-labour | Concreting of slabs and beams, labour only | cu ft
+civil-steel | Steel reinforcement Fe 500D, cut, bent and fixed | MT
+civil-steel-labour | Cutting, bending and fixing steel, labour only | MT
+civil-shutter-slab | Centering and shuttering for slabs | sq ft
+civil-shutter-beam | Centering and shuttering for beams | sq ft
+civil-shutter-column | Centering and shuttering for columns | sq ft
+civil-shutter-stair | Centering and shuttering for staircases | sq ft
+civil-shutter-labour | Centering and shuttering, labour only | sq ft
+civil-brick-9 | Brickwork 9 inch in CM 1:6 | cu m
+civil-brick-4 | Brickwork 4.5 inch | sq ft
+civil-brick-labour | Brickwork, labour only | cu m
+civil-block-6 | Solid concrete blockwork 6 inch | sq ft
+civil-block-4 | Solid concrete blockwork 4 inch | sq ft
+civil-stone | Size stone masonry | cu m
+civil-aac-4 | AAC blockwork 4 inch | sq ft
+civil-aac-8 | AAC blockwork 8 inch | sq ft
+civil-aac-4-labour | AAC blockwork 4 inch, labour only | sq ft
+civil-aac-8-labour | AAC blockwork 8 inch, labour only | sq ft
+civil-plaster-in | Internal plaster 12 mm in CM 1:4 | sq ft
+civil-plaster-out | External plaster 15 to 20 mm | sq ft
+civil-plaster-in-labour | Internal plaster, labour only | sq ft
+civil-plaster-out-labour | External plaster, labour only | sq ft
+civil-plaster-ceiling | Ceiling plaster | sq ft
+civil-floor-cement | Cement flooring | sq ft
+civil-break-brick | Demolition of 4.5 inch brick wall | sq ft
+civil-break-plaster | Removal of old plaster | sq ft
+civil-debris | Removal and disposal of debris | sq ft
+civil-mason | Mason | day
+civil-helper | Helper | day
+
+= electrician | Electrician
+elec-light | Light point, concealed wiring | Nos
+elec-two-way | Two-way light point, concealed wiring | Nos
+elec-fan | Fan point, concealed wiring | Nos
+elec-5a | 5 A socket point | Nos
+elec-15a | 15 A socket point | Nos
+elec-geyser | Geyser point with DP switch | Nos
+elec-bell | Exhaust fan or bell point | Nos
+elec-tv | TV or data point | Nos
+elec-point-labour | Concealed point with chasing, labour only | Nos
+elec-surface-labour | Surface point in casing, labour only | Nos
+elec-ac-labour | AC point on its own circuit, labour only | Nos
+elec-house | Full house wiring, on built-up area | sq ft
+elec-mains | Mains cable from meter to distribution board | Rm
+elec-db-8 | Distribution board, 8 to 12 way, single phase | Nos
+elec-db-16 | Distribution board, 16 to 24 way | Nos
+elec-mcb | MCB 6 to 32 A | Nos
+elec-rccb | RCCB 30 or 40 A | Nos
+elec-earth | Earthing pit with electrode | Nos
+elec-fit-fan | Fixing ceiling fan, labour only | Nos
+elec-fit-tube | Fixing tube light or LED batten, labour only | Nos
+elec-fit-light | Fixing light fixture, labour only | Nos
+elec-fit-chandelier | Fixing chandelier, labour only | Nos
+elec-fit-exhaust | Fixing exhaust fan, labour only | Nos
+elec-fit-bell | Fixing doorbell, labour only | Nos
+elec-switch | Replacing switch or socket, labour only | Nos
+elec-board | Replacing switchboard, 6 points, labour only | Nos
+elec-ac | Installing split AC, labour only | Nos
+elec-inverter | Installing inverter and battery, labour only | Nos
+elec-day | Electrician | day
+
+= plumber | Plumber
+plumb-water | Water point, concealed CPVC with fittings | Nos
+plumb-drain | Drain point in UPVC with fittings | Nos
+plumb-exposed | Water point, exposed pipe | Nos
+plumb-point-labour | Water or drain point, labour only | Nos
+plumb-line | Concealed pipeline with chasing and making good | Rm
+plumb-chase | Chasing walls for pipes, labour only | Rm
+plumb-replaster | Plastering over chases | Rm
+plumb-stack | Soil, waste and vent stack 110 mm | Nos
+plumb-stack-join | Connection to existing stack | Nos
+plumb-rain | Rainwater pipe 110 mm | Rm
+plumb-sewer | Underground drain pipe 110 mm | Rm
+plumb-floor-trap | Floor trap with grating | Nos
+plumb-gully | Gully trap with chamber | Nos
+plumb-chamber | Inspection chamber 450 x 450 mm with CI cover | Nos
+plumb-septic | Septic tank | LS
+plumb-soak | Soak pit | Nos
+plumb-bath | Plumbing of one bathroom, sanitaryware extra | Nos
+plumb-kitchen | Kitchen sink plumbing | Nos
+plumb-bath-labour | Fixing all fittings of one bathroom, labour only | Nos
+plumb-wc | Fixing WC, labour only | Nos
+plumb-basin | Fixing wash basin, labour only | Nos
+plumb-tap | Fixing tap or mixer, labour only | Nos
+plumb-shower | Fixing shower with mixer, labour only | Nos
+plumb-faucet | Fixing health faucet, labour only | Nos
+plumb-valve | Fixing angle valve, labour only | Nos
+plumb-geyser | Fixing geyser, labour only | Nos
+plumb-ro | Fixing water purifier, labour only | Nos
+plumb-pump-labour | Fixing pressure pump, labour only | Nos
+plumb-pump | Water pump 0.5 to 1 HP | Nos
+plumb-tank | Overhead tank 1,000 litres | Nos
+plumb-sump | Underground sump, for each 1,000 litres | Nos
+plumb-test | Pressure test and commissioning | LS
+plumb-day | Plumber | day
+
+= painter | Painter
+paint-distemper | Paint: distemper | sq ft
+paint-economy | Paint: economy emulsion, primer and 2 coats | sq ft
+paint-premium | Paint: premium emulsion with full putty | sq ft
+paint-luxury | Paint: luxury emulsion | sq ft
+paint-repaint | Paint: repainting without putty | sq ft
+paint-out | Paint: exterior emulsion | sq ft
+paint-out-weather | Paint: exterior weather-resistant emulsion | sq ft
+paint-out-premium | Paint: exterior premium coating | sq ft
+paint-enamel | Paint: enamel | sq ft
+paint-grill | Paint: enamel on grills and gates | sq ft
+paint-putty | Paint: wall putty, 2 coats | sq ft
+paint-primer | Paint: primer, 1 coat | sq ft
+paint-labour | Paint: interior walls, labour only | sq ft
+paint-out-labour | Paint: exterior walls, labour only | sq ft
+paint-french | Polish: French polish | sq ft
+paint-lacquer | Polish: lacquer | sq ft
+paint-melamine | Polish: melamine | sq ft
+paint-pu | Polish: PU | sq ft
+paint-polyester | Polish: polyester | sq ft
+paint-door | Polish: wooden door, single shutter | Nos
+paint-railing | Polish: wooden staircase railing | Rft
+paint-strip | Polish: stripping and sanding old furniture | sq ft
+paint-duco | Duco: Duco finish on wood | sq ft
+paint-pu-paint | Duco: PU paint on wood | sq ft
+paint-texture | Texture: interior texture finish | sq ft
+paint-texture-out | Texture: exterior texture finish | sq ft
+paint-stencil | Texture: stencil design | sq ft
+paint-wallpaper | Wallpaper, with fixing | sq ft
+paint-day | Painter | day
+
+= tiles | Tile layer
+tile-ceramic | Tiles: ceramic floor, with tile | sq ft
+tile-vitrified | Tiles: glazed vitrified floor, with tile | sq ft
+tile-double | Tiles: double-charged vitrified floor, with tile | sq ft
+tile-labour | Tiles: floor laid in adhesive, labour only | sq ft
+tile-bed-labour | Tiles: floor laid in mortar, labour only | sq ft
+tile-large-labour | Tiles: large format 800 x 1600 mm and up, labour only | sq ft
+tile-bath-labour | Tiles: bathroom floor and walls, labour only | sq ft
+tile-skirting-labour | Tiles: skirting, labour only | Rft
+tile-adhesive | Tiles: adhesive | sq ft
+tile-grout | Tiles: grouting | sq ft
+tile-epoxy | Tiles: epoxy grouting | sq ft
+tile-granite | Granite: flooring, with stone | sq ft
+tile-granite-labour | Granite: flooring, labour only | sq ft
+tile-granite-skirting | Granite: skirting | Rft
+tile-granite-step | Granite: step, one tread and riser, with stone | Nos
+tile-granite-step-labour | Granite: step, labour only | Nos
+tile-counter | Granite: kitchen platform, with stone | Rft
+tile-counter-labour | Granite: kitchen platform, labour only | Rft
+tile-sink | Granite: sink or hob cut-out | Nos
+tile-moulding | Marble or granite: edge moulding | Rft
+tile-window | Marble or granite: window sill | Rft
+tile-marble | Marble: Indian marble flooring, with stone | sq ft
+tile-marble-labour | Marble: Indian marble flooring, labour only | sq ft
+tile-italian | Marble: Italian marble flooring, with stone | sq ft
+tile-italian-labour | Marble: Italian marble flooring, labour only | sq ft
+tile-polish | Marble or granite: polishing after laying | sq ft
+tile-kota | Kota stone flooring, with stone | sq ft
+tile-kota-labour | Kota stone flooring, labour only | sq ft
+tile-level | Levelling the base | sq ft
+tile-remove-floor | Removing old flooring | sq ft
+tile-remove-wall | Removing wall tiles | sq ft
+tile-mason | Tile mason | day
+tile-helper | Helper | day
+
+= carpenter | Carpenter
+wood-wardrobe | Wardrobe, openable, laminate, on front area | sq ft
+wood-wardrobe-soft | Wardrobe, openable, waterproof ply and soft close, on front area | sq ft
+wood-wardrobe-slide | Wardrobe, sliding, on front area | sq ft
+wood-wardrobe-labour | Wardrobe, labour only | sq ft
+wood-loft | Loft in MR ply and laminate | sq ft
+wood-kitchen | Modular kitchen cabinets | sq ft
+wood-kitchen-labour | Modular kitchen cabinets, labour only | sq ft
+wood-tv | TV unit with storage | sq ft
+wood-table | Study table | Nos
+wood-bed | Bed with storage | Nos
+wood-ceiling-gypsum | False ceiling in gypsum board | sq ft
+wood-ceiling-labour | False ceiling in gypsum board, labour only | sq ft
+wood-ceiling-pop | False ceiling in POP | sq ft
+wood-ceiling-grid | False ceiling in grid tiles | sq ft
+wood-partition-gypsum | Gypsum board partition | sq ft
+wood-partition | Wooden partition | sq ft
+wood-panel | Wooden wall panelling | sq ft
+wood-frame-sal | Door frame in sal wood | Rft
+wood-frame-teak | Door frame in teak wood | Rft
+wood-window | Wooden window with shutters | sq ft
+wood-shutter-flush | Flush door shutter, laminated | Nos
+wood-shutter-panel | Panel door shutter | Nos
+wood-hardware | Door hardware set | Nos
+wood-door-labour | Fixing door with frame, labour only | Nos
+wood-hinge-labour | Fixing hinge or handle, labour only | Nos
+wood-lock-labour | Changing lock, labour only | Nos
+wood-floor | Laminate wooden flooring | sq ft
+wood-floor-labour | Laminate wooden flooring, labour only | sq ft
+wood-day | Carpenter | day
+wood-helper | Helper | day
+
+= waterproofing | Waterproofing
+water-clean | Terrace: washing and cleaning the surface | sq ft
+water-strip | Terrace: hacking off old coating | sq ft
+water-screed | Terrace: screed to slope | sq ft
+water-acrylic | Terrace: acrylic coating | sq ft
+water-fibre | Terrace: acrylic coating with fibre mesh | sq ft
+water-coba | Terrace: brickbat coba | sq ft
+water-app-3 | Terrace: APP membrane 3 mm | sq ft
+water-app-4 | Terrace: APP membrane 4 mm | sq ft
+water-pu-1 | Terrace: PU coating, single component | sq ft
+water-pu-2 | Terrace: PU coating, two component | sq ft
+water-sunken | Bathroom: sunken slab, polymer-modified slurry | sq ft
+water-bath | Bathroom: floor coating | sq ft
+water-joint | Bathroom: floor and wall joint, tape and coating | sq ft
+water-balcony | Balcony waterproofing | sq ft
+water-wall | External wall: crack filling and elastomeric coating | sq ft
+water-tank | Water tank waterproofing | sq ft
+water-tank-food | Drinking water tank, food-grade coating | sq ft
+water-pool | Swimming pool waterproofing | sq ft
+water-base | Basement: cementitious coating | sq ft
+water-crystal | Basement: crystalline treatment | sq ft
+water-inject | Basement: injection grouting | sq ft
+water-pu-inject | PU injection in leaking cracks | Rft
+water-nozzle | Injection grouting, for each nozzle | Nos
+water-crack | Crack filling | Rft
+water-expansion | Expansion joint treatment | Rm
+water-labour | Applying coating, labour only | sq ft

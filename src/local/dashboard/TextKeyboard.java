@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 final class TextKeyboard extends LinearLayout {
     private static final int WHITE=Md.ON_SURFACE, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER, ENTER=Md.PRIMARY_CONTAINER;
     /** How tall the keys stand, in dp, everywhere the keyboard appears. */
-    static final int HEIGHT=144;
+    static final int HEIGHT=212;
     private static final String[][] LETTERS={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},
         {"⇧","z","x","c","v","b","n","m","⌫"}};
     private static final String[][] SYMBOLS={{"1","2","3","4","5","6","7","8","9","0"},{"-","/","(",")","&","@","'","\"",":"},
@@ -121,7 +121,7 @@ final class TextKeyboard extends LinearLayout {
     private void build() {
         removeAllViews(); letters.clear(); shift=null;
         String[][] rows=symbols?SYMBOLS:LETTERS;
-        // Held in landscape the keys part into two halves, one under each thumb.
+        // On a wide screen the keys part into two halves, one under each thumb.
         boolean split=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         float half=symbols?6:5.5f;
         for(int i=0;i<rows.length;i++) {

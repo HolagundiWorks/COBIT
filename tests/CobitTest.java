@@ -17,6 +17,7 @@ public final class CobitTest {
     private static void refused(Runnable task) { try { task.run(); } catch(IllegalArgumentException | ArithmeticException expected) { return; } throw new AssertionError("Was accepted"); }
 
     private static Client client() { Client one=new Client("c",0); one.fields.put("address","Road"); one.fields.put("registration","29X"); return one; }
+    private static Trades trades() { try { return new Trades(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("assets/items.txt")),"UTF-8")); } catch(java.io.IOException error) { throw new IllegalStateException(error); } }
     public static void main(String[] args) {
         // Two walls less a door, in feet.
         Cobit.Entry wall=entry("sq ft","45.50",feet("Wall","2","10'6\"","9",""),feet("Door","-1","3","7",""));
@@ -100,6 +101,15 @@ public final class CobitTest {
         // A finalised bill keeps the client as billed; an open one follows the client.
         Cobit.Book billed=new Cobit.Book("d",0); billed.client="Name"; billed.billed="Old\nPlace"; is("Name\nRoad\nGSTIN / PAN 29X",Client.block(billed,client()));
         billed.status="final"; is("Old\nPlace",Client.block(billed,client())); billed.billed=""; is("Name\nRoad\nGSTIN / PAN 29X",Client.block(billed,client()));
+        Trades trades=trades(); is(7,trades.all.size()); is(7,trades.chosen(null).size()); is(0,trades.chosen("").size()); is("Civil Painter",trades.chosen("painter,civil").get(0).list.name+" "+trades.chosen("painter,civil").get(1).list.name);
+        for(Trades.Trade each:trades.all.values()) { is(each.list.name+" v0",each.list.title()); is(true,each.list.items.size()>=20); for(Cobit.Item item:each.list.items) is(null,item.rate); }
+        // A copy leaves version 0 as it was, and is version 1 with the same keys.
+        Cobit.ItemList zero=trades.list("trade-civil"),own=Cobit.duplicate(zero,java.util.Collections.singletonList(zero),"n",1); is(1,own.version); is("Civil v1",own.title()); is(zero.items.get(0).key,own.items.get(0).key);
+        own.items.get(0).rate=Cobit.rate("5"); zero.items.get(0).name="x"; is(false,trades.list("trade-civil").items.get(0).name.equals("x")); is(null,trades.list("trade-civil").items.get(0).rate);
+        // A list without a rate for an item leaves the rate that is there, in a bill and in a contract.
+        Cobit.Book priced=new Cobit.Book("p",0); priced.entries.add(new Cobit.Entry(own.items.get(0).copy())); is(1,Cobit.apply(priced,trades.list("trade-civil"))); is("5.00",Cobit.money(priced.entries.get(0).item.rate));
+        Contract agreed=new Contract("p","p",1,0); agreed.lines.add(new Contract.Line(own.items.get(0).copy(),null)); agreed.take(trades.list("trade-civil")); is("5.00",Cobit.money(agreed.lines.get(0).item.rate)); is(zero.items.size(),agreed.lines.size()); is(null,trades.list("trade-none")); is(false,Trades.is("n"));
+        refused(()->new Trades("= a | A\nk | Item | Nos\nk | Item | Nos")); refused(()->new Trades("= a | A\nk | Item | acre"));
         System.out.println("CobitTest passed");
     }
 }

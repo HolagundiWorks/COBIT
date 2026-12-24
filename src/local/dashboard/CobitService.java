@@ -52,7 +52,7 @@ public final class CobitService extends Service {
 
     @Override public void onDestroy() {
         main.removeCallbacks(check);
-        if(web!=null) { web.stop(); web=null; }
+        if(web!=null) { web.stop(); web=null; DailyBackup.run(this); }
         if(awake!=null) awake.release();
         if(wifi!=null) wifi.release();
         watcher.run();

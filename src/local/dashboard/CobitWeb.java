@@ -240,7 +240,7 @@ final class CobitWeb {
         for(Cobit.ItemList list:store.lists()) {
             JSONArray items=new JSONArray();
             for(Cobit.Item item:list.items) items.put(new JSONObject().put("key",item.key).put("name",item.name).put("unit",item.unit).put("rate",item.rate==null?"":Cobit.money(item.rate)));
-            lists.put(new JSONObject().put("id",list.id).put("name",list.name).put("version",list.version).put("title",list.title()).put("client",list.client).put("work",list.work).put("number",list.number).put("file",BillPdf.fileName(list)).put("items",items));
+            lists.put(new JSONObject().put("trade",Trades.is(list.id)).put("id",list.id).put("name",list.name).put("version",list.version).put("title",list.title()).put("client",list.client).put("work",list.work).put("number",list.number).put("file",BillPdf.fileName(list)).put("items",items));
         }
         JSONArray contracts=new JSONArray(),clients=new JSONArray(),types=new JSONArray(); java.util.Set<String> families=new java.util.HashSet<>();
         for(Contract one:store.contracts()) contracts.put(new JSONObject().put("id",one.id).put("latest",families.add(one.family)).put("work",one.title()).put("client",one.get("client")).put("clientId",one.clientId).put("label",one.label()).put("number",one.get("number")).put("version",one.version)
@@ -248,11 +248,12 @@ final class CobitWeb {
         for(Client one:store.clients()) clients.put(new JSONObject().put("id",one.id).put("fields",new JSONObject(one.fields)));
         for(String[] type:Contract.TYPES) types.put(new JSONObject().put("type",type[0]).put("name",type[1]));
         JSONArray reach=new JSONArray(); for(String[] field:Client.FIELDS) reach.put(new JSONObject().put("field",field[0]).put("label",field[1]));
+        JSONArray trades=new JSONArray(); java.util.List<Trades.Trade> chosen=store.chosenTrades(); for(Trades.Trade one:store.trades.all.values()) trades.put(new JSONObject().put("id",one.id).put("name",one.list.name).put("on",chosen.contains(one)));
         JSONArray profile=new JSONArray(); Map<String,String> filled=store.profile();
         for(String[] field:Cobit.PROFILE) profile.put(new JSONObject().put("field",field[0]).put("label",field[1]).put("value",filled.get(field[0])));
         JSONArray kinds=new JSONArray(); for(String[] kind:Cobit.KINDS) if(!kind[0].equals(Cobit.ESTIMATE)) kinds.put(new JSONObject().put("kind",kind[0]).put("name",kind[1]));
         JSONObject statuses=new JSONObject(); for(String[] status:Cobit.STATUSES) statuses.put(status[0],status[1]);
-        return new JSONObject().put("version",CobitBrand.version(context)).put("developer",CobitBrand.DEVELOPER).put("site",CobitBrand.SITE).put("kinds",kinds).put("statuses",statuses).put("terms",String.join("\n",store.terms())).put("logo",store.logoVersion()).put("change",change).put("contracts",contracts).put("clients",clients).put("types",types).put("clientFields",reach).put("levels",new JSONArray(java.util.Arrays.asList(Contract.LEVELS))).put("books",books).put("lists",lists).put("units",new JSONArray(Cobit.UNITS.keySet())).put("profile",profile);
+        return new JSONObject().put("version",CobitBrand.version(context)).put("developer",CobitBrand.DEVELOPER).put("site",CobitBrand.SITE).put("kinds",kinds).put("statuses",statuses).put("terms",String.join("\n",store.terms())).put("logo",store.logoVersion()).put("change",change).put("imperial",store.imperial()).put("daily",DailyBackup.on(context)).put("phoneCopy",DailyBackup.about(context,false)).put("phoneWrong",DailyBackup.wrong(context,false)).put("driveCopy",DailyBackup.about(context,true)).put("driveWrong",DailyBackup.wrong(context,true)).put("contracts",contracts).put("clients",clients).put("types",types).put("clientFields",reach).put("levels",new JSONArray(java.util.Arrays.asList(Contract.LEVELS))).put("books",books).put("lists",lists).put("units",new JSONArray(Cobit.UNITS.keySet())).put("profile",profile).put("trades",trades).put("tradeNote",Trades.NOTE);
     }
 
     private JSONObject contract(Contract contract) throws JSONException {
@@ -324,7 +325,7 @@ final class CobitWeb {
                 if(!known) throw new Refused(400,"Bad request");
                 kept(store.editContract(id,one->one.fields.put(field,value))); break;
             }
-            case "contractRates": { Cobit.ItemList list=found(store.list(ask.getString("list"))); kept(store.editContract(id,one->ContractPages.take(one,list))); answer.put("title",list.title()); break; }
+            case "contractRates": { Cobit.ItemList list=found(store.list(ask.getString("list"))); kept(store.editContract(id,one->one.take(list))); answer.put("title",list.title()); break; }
             case "contractLine": {
                 Cobit.Item item=new Cobit.Item(key.isEmpty()?CobitStore.id():key);
                 item.name=text(ask,"name",300); item.unit=Cobit.unit(ask.getString("unit")).name; item.rate=Cobit.rate(text(ask,"rate",20)); BigDecimal quantity=Contract.quantity(text(ask,"quantity",20));
@@ -380,13 +381,15 @@ final class CobitWeb {
                 if(!known) throw new Refused(400,"Bad request");
                 store.editProfile(profile->profile.put(field,value)); break;
             }
+            case "trade": found(store.trades.all.get(id)); store.setTrade(id,ask.getBoolean("value")); break;
             case "logo": {
                 String file=ask.getString("file"); byte[] logo=null;
                 if(!file.isEmpty()) try { logo=CobitLogo.prepare(android.util.Base64.decode(file,android.util.Base64.DEFAULT)); }
                 catch(IOException | IllegalArgumentException bad) { throw new Refused(422,"That picture cannot be read"); }
                 store.setLogo(logo); break;
             }
-            case "imperial": { boolean on=ask.getBoolean("value"); kept(store.editBook(id,book->book.imperial=on)); break; }
+            case "units": store.setImperial(ask.getBoolean("imperial")); break;
+            case "daily": DailyBackup.turn(context,ask.getBoolean("value")); break;
             case "apply": {
                 Cobit.ItemList list=found(store.list(ask.getString("list")));
                 int[] missing={0};
@@ -404,10 +407,10 @@ final class CobitWeb {
                 if(typed[0].length()>300) throw new IllegalArgumentException("Too long");
                 boolean[] there={false}; String made=row.isEmpty()?CobitStore.id():row;
                 kept(store.editBook(id,book->{
-                    Cobit.Entry entry=book.entry(key); if(entry==null) return;
+                    Cobit.Entry entry=book.entry(key); if(entry==null) return; boolean inches=ask.optBoolean("imperial",book.imperial);
                     Cobit.Row old=entry.row(made);
-                    if(old!=null) old.cells=Cobit.typed(old.cells,book.imperial,typed);
-                    else if(row.isEmpty()) entry.rows.add(new Cobit.Row(made,Cobit.typed(null,book.imperial,typed)));
+                    if(old!=null) old.cells=Cobit.typed(old.cells,inches,typed);
+                    else if(row.isEmpty()) entry.rows.add(new Cobit.Row(made,Cobit.typed(null,inches,typed)));
                     else return;
                     there[0]=true;
                 }));

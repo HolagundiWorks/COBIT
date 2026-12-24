@@ -66,6 +66,10 @@ final class Contract {
         return new BigDecimal(text.endsWith(".")?text.substring(0,text.length()-1):text);
     }
 
+    /** Items already here take the rate of the list, if it has one, and keep their quantity; the others are added. */
+    void take(Cobit.ItemList list) {
+        for(Cobit.Item item:list.items) { Line now=line(item.key); if(now==null) lines.add(new Line(item.copy(),null)); else if(item.rate!=null || now.item.rate==null) now.item=item.copy(); }
+    }
     /** Copies all of `from` but its status, which starts as a draft. */
     void take(Contract from) {
         type=from.type; discount=from.discount; date=from.date; clientId=from.clientId; this.from=from.from; fields.putAll(from.fields);

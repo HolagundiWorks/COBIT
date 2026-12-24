@@ -12,7 +12,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** One item of a list, full screen, laid out like a measurement row: name, unit and rate at the left, the number keys at the right. */
+/** One item of a list, full screen, laid out like a measurement row: name, unit and rate above, the number keys below. */
 final class ItemEditor {
     interface Result { void save(Cobit.Item item,boolean another); void delete(); /** Comes just before `save`, if a quantity was asked for. */ default void quantity(java.math.BigDecimal quantity) { } }
 
@@ -46,17 +46,17 @@ final class ItemEditor {
 
     private void open(boolean adding,Result result) {
         Dialog dialog=MeasureEditor.screen(activity);
-        LinearLayout screen=new LinearLayout(activity); screen.setBackgroundColor(Md.SURFACE);
+        LinearLayout screen=column(); screen.setBackgroundColor(Md.SURFACE);
         screen.setPadding(dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
         LinearLayout left=column(); left.setPadding(dp(Md.PAD),dp(Md.PAD),dp(Md.PAD),dp(4)); left.setBackground(Md.shape(activity,Md.CONTAINER));
         name=label("",Type.TITLE,Md.ON_SURFACE,500); name.setMaxLines(2); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         name.setPadding(dp(10),0,dp(10),0); name.setBackground(Md.shape(activity,Md.CONTAINER_HIGH)); name.setOnClickListener(v->write(true));
-        left.addView(name,new LinearLayout.LayoutParams(-1,dp(44)));
+        left.addView(name,new LinearLayout.LayoutParams(-1,dp(52)));
         TextView heading=label("Unit",Type.CAPTION,Md.ON_SURFACE_VARIANT,500);
         left.addView(heading,new LinearLayout.LayoutParams(-1,dp(24)));
         LinearLayout line=null; int at=0;
         for(String unit:Cobit.UNITS.keySet()) {
-            if(at%5==0) { line=new LinearLayout(activity); line.setWeightSum(5); left.addView(line,new LinearLayout.LayoutParams(-1,0,1)); }
+            if(at%5==0) { line=new LinearLayout(activity); line.setWeightSum(5); left.addView(line,new LinearLayout.LayoutParams(-1,dp(48))); }
             TextView choice=Md.button(activity,Md.CONTAINER_HIGH,Md.ON_SURFACE); choice.setText(unit); choice.setTextSize(Type.BODY); choice.setTypeface(Md.font(500));
             choice.setOnClickListener(v->{ item.unit=unit; show(); });
             units.put(unit,choice); line.addView(Md.framed(choice),new LinearLayout.LayoutParams(0,-1,1)); at++;
@@ -67,14 +67,14 @@ final class ItemEditor {
         rate=label("",Type.HEADLINE,Md.ON_SURFACE,600); rate.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); rate.setMaxLines(1);
         rate.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         box.addView(rate,new LinearLayout.LayoutParams(0,-1,1));
-        LinearLayout.LayoutParams boxSize=new LinearLayout.LayoutParams(-1,dp(52)); boxSize.setMargins(0,dp(6),0,dp(4));
-        rateBox=box; LinearLayout boxes=new LinearLayout(activity); boxes.addView(box,new LinearLayout.LayoutParams(0,-1,1)); left.addView(boxes,boxSize);
+        LinearLayout.LayoutParams boxSize=new LinearLayout.LayoutParams(-1,-2); boxSize.setMargins(0,dp(6),0,dp(4));
+        rateBox=box; LinearLayout boxes=column(); boxes.addView(box,new LinearLayout.LayoutParams(-1,dp(48))); left.addView(boxes,boxSize);
         if(amount!=null) {
             LinearLayout count=new LinearLayout(activity); count.setPadding(dp(10),0,dp(10),0); quantityBox=count;
             count.addView(label("Quantity",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LinearLayout.LayoutParams(-2,-1));
             quantity=label("",Type.HEADLINE,Md.ON_SURFACE,600); quantity.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); quantity.setMaxLines(1);
             quantity.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP); count.addView(quantity,new LinearLayout.LayoutParams(0,-1,1));
-            LinearLayout.LayoutParams side=new LinearLayout.LayoutParams(0,-1,1); side.setMargins(dp(6),0,0,0); boxes.addView(count,side);
+            LinearLayout.LayoutParams side=new LinearLayout.LayoutParams(-1,dp(48)); side.setMargins(0,dp(6),0,0); boxes.addView(count,side);
             box.setOnClickListener(v->{ counting=false; fresh=true; show(); }); count.setOnClickListener(v->{ counting=true; fresh=true; show(); });
         }
         LinearLayout actions=new LinearLayout(activity);
@@ -82,16 +82,19 @@ final class ItemEditor {
         if(!adding) actions.addView(action("Close",Md.ON_SURFACE_VARIANT,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save & next",Md.PRIMARY,()->finish(dialog,result,true)),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save",Md.PRIMARY,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(0,-1,1));
+        // As wide as their words need.
+        float[] shares=adding?new float[]{1,1.2f,1}:new float[]{1.25f,.8f,1.25f,.8f}; for(int i=0;i<actions.getChildCount();i++) ((LinearLayout.LayoutParams)actions.getChildAt(i).getLayoutParams()).weight=shares[i];
+        left.addView(new android.view.View(activity),new LinearLayout.LayoutParams(1,0,1));
         left.addView(actions,new LinearLayout.LayoutParams(-1,dp(44)));
-        LinearLayout.LayoutParams leftSize=new LinearLayout.LayoutParams(0,-1,12); leftSize.setMargins(0,dp(2),dp(6),dp(2));
-        screen.addView(left,leftSize);
+        screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout keys=column();
         for(String[] row:new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0",".","⌫"}}) {
             LinearLayout three=new LinearLayout(activity);
             for(String key:row) three.addView(Md.framed(key(key)),new LinearLayout.LayoutParams(0,-1,1));
             keys.addView(three,new LinearLayout.LayoutParams(-1,0,1));
         }
-        screen.addView(keys,new LinearLayout.LayoutParams(0,-1,10));
+        LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,Math.min(dp(240),activity.getResources().getDisplayMetrics().heightPixels*45/100)); foot.setMargins(0,dp(6),0,0);
+        screen.addView(keys,foot);
 
         keypad=screen; writing=writer();
         FrameLayout both=new FrameLayout(activity); both.addView(keypad); both.addView(writing); writing.setVisibility(View.GONE);

@@ -176,12 +176,12 @@ final class Cobit {
         return total;
     }
 
-    /** Gives the bill the names, units and rates of this list. Returns how many of its items the list does not have; they stay as they were. */
+    /** Gives the bill the names, units and rates of this list. Returns how many of its items the list has no rate for; they stay as they were. */
     static int apply(Book book,ItemList list) {
         int missing=0;
         for(Entry entry:book.entries) {
             Item item=list.item(entry.item.key);
-            if(item==null) missing++; else entry.item=item.copy();
+            if(item==null || item.rate==null && entry.item.rate!=null) missing++; else entry.item=item.copy();
         }
         book.list=list.id; book.rates=list.title();
         return missing;

@@ -37,7 +37,7 @@ final class Md {
     static final int CORNER=4;
 
     /** The one layout grid, in dp: screen edge, space between cards, space inside a card, and the top bar of a screen. */
-    static final int MARGIN=12, GAP=8, PAD=14, BAR=40;
+    static final int MARGIN=12, GAP=8, PAD=14, BAR=48;
 
     private Md() { }
 
@@ -117,13 +117,13 @@ final class Md {
         bar.setBackgroundTint(CONTAINER_HIGHEST); bar.setTextColor(ON_SURFACE);
         TextView text=bar.getView().findViewById(com.google.android.material.R.id.snackbar_text);
         text.setTypeface(font(500)); text.setTextSize(Type.BODY);
-        // As wide as its words and at the left, where it covers no keys, instead of a bar across the landscape screen.
+        // Above the bar at the foot of the screen.
         android.view.ViewGroup.LayoutParams size=bar.getView().getLayoutParams();
-        size.width=-2;
+        size.width=-1;
         if(size instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams place=(FrameLayout.LayoutParams)size;
             int edge=Math.round((MARGIN+GAP)*view.getResources().getDisplayMetrics().density);
-            place.gravity=Gravity.BOTTOM|Gravity.LEFT; place.setMargins(edge,0,edge,edge);
+            place.gravity=Gravity.BOTTOM|Gravity.LEFT; place.setMargins(edge/2,0,edge/2,edge/2+Math.round(64*view.getResources().getDisplayMetrics().density));
         }
         bar.getView().setLayoutParams(size);
         bar.show();

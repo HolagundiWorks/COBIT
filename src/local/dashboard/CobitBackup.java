@@ -35,6 +35,7 @@ final class CobitBackup {
                     case "contract": contracts++; break;
                     case "client": clients++; break;
                     case "company": company=true; break;
+                    case "setting": break;
                     case "": throw new IOException("Not a backup");
                     default: damaged++; // When it was saved; it goes along as it is, and is not to keep the rest from being restored.
                 }

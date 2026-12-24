@@ -18,20 +18,19 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.divider.MaterialDivider;
-import com.google.android.material.tabs.TabLayout;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** COBIT's screens on the phone: bills, item lists and the page for the PC, and one bill or list opened over them. */
-final class CobitView extends LinearLayout {
-    static final int PICTURE=7, BACKUP=8;
-    private enum Tab { BILLS, ESTIMATES, CONTRACTS, LISTS, CLIENTS, PROFILE, PC }
-    private static final float[] MEASURES={.4f,3.4f,.7f,1.1f,1.1f,1.1f,1.3f}, BILL={.4f,3.8f,1.1f,.8f,1.2f,1.5f}, ITEMS={.4f,5,.8f,1.3f};
-    /** Room at the end of a measurement row for the two buttons of its item. */
-    private static final int BUTTONS=76;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+/** COBIT's screens on the phone: four lists and what is under More, and one bill, list, contract or client opened over them. */
+final class CobitView extends LinearLayout {
+    static final int PICTURE=7, BACKUP=8, DRIVE=9;
+    /** The first five are in the bar at the foot; the others are reached from the fifth. */
+    private enum Tab { BILLS, ESTIMATES, CONTRACTS, LISTS, MORE, CLIENTS, PROFILE, SETTINGS, PC }
     final Activity activity;
     final CobitStore store;
     private final Runnable changed=this::refresh;
@@ -41,14 +40,14 @@ final class CobitView extends LinearLayout {
     /** The amounts are showing rather than the measurements. */
     private boolean amounts;
     private ScrollView scroll;
-    private TabLayout bar;
+    private BottomNavigationView bar;
     /** The financial year on show; null for the latest there is, empty for all. */
     private String year;
 
     CobitView(Activity activity) {
         super(activity);
         this.activity=activity; store=CobitStore.of(activity); contracts=new ContractPages(this); clients=new ClientPages(this);
-        setOrientation(VERTICAL); setBackgroundColor(Md.SURFACE); setPadding(dp(Md.MARGIN),dp(Md.GAP),dp(Md.MARGIN),dp(Md.MARGIN));
+        setOrientation(VERTICAL); setBackgroundColor(Md.SURFACE); setPadding(dp(Md.MARGIN),0,dp(Md.MARGIN),0);
         refresh();
     }
 
@@ -59,12 +58,19 @@ final class CobitView extends LinearLayout {
 
     /** False if there was nothing to leave. */
     boolean back() {
-        if(book==null && list==null && contracts.open==null && clients.open==null) return false;
+        if(book==null && list==null && contracts.open==null && clients.open==null) {
+            if(tab.compareTo(Tab.MORE)<=0) return false;
+            go(Tab.MORE); return true;
+        }
         // A document opened from its client goes back there.
         if(clients.open!=null && (book!=null || contracts.open!=null)) { book=null; contracts.open=null; } else shut();
         refresh(); return true;
     }
 
+    private void go(Tab to) {
+        tab=to; shut(); refresh();
+        if(bar!=null) bar.getMenu().getItem(Math.min(to.ordinal(),Tab.MORE.ordinal())).setChecked(true);
+    }
     private void shut() { book=null; list=null; contracts.open=null; clients.open=null; }
     void showContract(String id) { contracts.open=id; refresh(); }
     ClientPages clients() { return clients; }
@@ -96,32 +102,37 @@ final class CobitView extends LinearLayout {
     }
     private Object shown="";
 
-    // The three pages
+    // The pages
 
     private void showTab() {
-        CobitWeb web=CobitService.running(); LinearLayout header=row();
-        String[] names={"Bills","Estimates","Contracts","Item lists","Clients","Contractor","Use on PC"};
-        header.addView(label(names[tab.ordinal()],Type.HEADLINE,Md.ON_SURFACE,400),new LayoutParams(0,-1,1));
-        boolean estimates=tab==Tab.ESTIMATES;
+        CobitWeb web=CobitService.running(); LinearLayout header=row(); boolean under=tab.compareTo(Tab.MORE)>0,estimates=tab==Tab.ESTIMATES;
         List<Cobit.Book> books=store.books(); books.removeIf(one->Cobit.estimate(one)!=estimates);
         List<String> years=Cobit.years(books); String chosen=year!=null && (year.isEmpty() || years.contains(year))?year:years.isEmpty()?"":years.get(0);
-        if((tab==Tab.BILLS || estimates) && !years.isEmpty()) header.addView(action(chosen.isEmpty()?"All years":"FY "+chosen,Md.PRIMARY,()->years(years)),new LayoutParams(-2,dp(40)));
-        if(tab==Tab.PROFILE) header.addView(action("About",Md.PRIMARY,this::about),new LayoutParams(-2,dp(40)));
-        if(tab==Tab.PROFILE) header.addView(action("Backup",Md.PRIMARY,this::backup),new LayoutParams(-2,dp(40)));
-        if(tab==Tab.BILLS || estimates) header.addView(solid(estimates?"New estimate":"New bill",()->{ year=null; book=store.addBook(estimates).id; amounts=false; refresh(); details(); }),new LayoutParams(-2,dp(34)));
-        if(tab==Tab.CONTRACTS) header.addView(solid("New contract",()->contracts.make("")),new LayoutParams(-2,dp(34)));
-        if(tab==Tab.CLIENTS) header.addView(solid("New client",()->clients.edit("",null)),new LayoutParams(-2,dp(34)));
-        if(tab==Tab.LISTS) header.addView(solid("New list",()->{ list=store.addList().id; refresh(); rename(); }),new LayoutParams(-2,dp(34)));
-        if(tab==Tab.PROFILE) header.addView(solid("Edit",this::editProfile),new LayoutParams(-2,dp(34)));
+        if(!under) {
+            LinearLayout brand=row(); brand.setPadding(dp(4),0,0,0);
+            ImageView logo=new ImageView(activity); logo.setImageDrawable(CobitBrand.LOGO.drawable(dp(19),CobitBrand.ACCENT)); logo.setContentDescription("COBIT"); brand.addView(logo,new LayoutParams(-2,-2));
+            brand.addView(new View(activity),new LayoutParams(0,1,1));
+            if((tab==Tab.BILLS || estimates) && !years.isEmpty()) brand.addView(action(chosen.isEmpty()?"All years":"FY "+chosen,Md.PRIMARY,()->years(years)),new LayoutParams(-2,dp(40)));
+            addView(brand,new LayoutParams(-1,dp(Md.BAR)));
+        } else header.addView(icon("ic_back","Back",Md.ON_SURFACE,this::back),new LayoutParams(dp(40),dp(40)));
+        String[] names={"Bills","Estimates","Contracts","Item lists","More","Clients","Contractor","Settings","Use on PC"};
+        header.addView(label(names[tab.ordinal()],Type.HEADLINE,Md.ON_SURFACE,400),new LayoutParams(0,-1,1));
+        if(tab==Tab.BILLS || estimates) header.addView(solid(estimates?"New estimate":"New bill",()->{ year=null; book=store.addBook(estimates).id; amounts=false; refresh(); details(); }),new LayoutParams(-2,dp(36)));
+        if(tab==Tab.CONTRACTS) header.addView(solid("New contract",()->contracts.make("")),new LayoutParams(-2,dp(36)));
+        if(tab==Tab.CLIENTS) header.addView(solid("New client",()->clients.edit("",null)),new LayoutParams(-2,dp(36)));
+        if(tab==Tab.LISTS) header.addView(solid("New list",()->{ list=store.addList().id; refresh(); rename(); }),new LayoutParams(-2,dp(36)));
+        if(tab==Tab.PROFILE) header.addView(solid("Edit",this::editProfile),new LayoutParams(-2,dp(36)));
         if(tab==Tab.PC) header.addView(solid(web==null?"Start":"Stop",()->{
             if(web!=null) CobitService.stop(activity);
             else if(CobitWeb.address()==null) Md.toast(this,"This phone is not on Wi-Fi");
             else CobitService.start(activity);
-        }),new LayoutParams(-2,dp(34)));
-        header.setPadding(dp(4),0,0,0);
-        addView(header,new LayoutParams(-1,dp(Md.BAR))); addView(new View(activity),new LayoutParams(1,dp(6)));
+        }),new LayoutParams(-2,dp(36)));
+        header.setPadding(under?0:dp(4),0,0,0);
+        addView(header,new LayoutParams(-1,dp(Md.BAR))); addView(new View(activity),new LayoutParams(1,dp(4)));
         if(tab==Tab.PC) { showPc(web); return; }
         if(tab==Tab.PROFILE) { showProfile(); return; }
+        if(tab==Tab.SETTINGS) { showSettings(); return; }
+        if(tab==Tab.MORE) { showMore(web); return; }
         LinearLayout body=column();
         if(tab==Tab.CONTRACTS) contracts.list(body); else if(tab==Tab.CLIENTS) clients.list(body);
         else if(tab==Tab.BILLS || estimates) {
@@ -133,25 +144,49 @@ final class CobitView extends LinearLayout {
                 line(body,one.work.isEmpty()?Cobit.label(one):one.work,about(one),"₹ "+Cobit.money(total.amount),total.open>0?total.open+" "+Cobit.open(one):"",one.status,()->{ book=one.id; amounts=false; refresh(); });
             }
         } else {
-            List<Cobit.ItemList> lists=store.lists();
-            if(lists.isEmpty()) none(body,"No item lists yet");
-            for(Cobit.ItemList one:lists) line(body,one.title(),"",count(one),"",()->{ list=one.id; refresh(); });
+            LinearLayout all=column(),usual=column(); List<Cobit.ItemList> own=store.own();
+            if(own.isEmpty()) none(body,"No lists of your own yet. Make one, or open one of the trades below and tap New version.");
+            for(Cobit.ItemList one:own) line(body,one.title(),"",count(one),"",()->{ list=one.id; refresh(); });
+            all.addView(surface(body),new LayoutParams(-1,-2));
+            LinearLayout head=row(); head.setPadding(dp(4),dp(12),0,dp(2)); head.addView(label("Items of work by trade",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LayoutParams(0,-2,1)); head.addView(action("Trades",Md.PRIMARY,this::chooseTrades),new LayoutParams(-2,dp(40))); all.addView(head);
+            for(Trades.Trade one:store.chosenTrades()) line(usual,one.list.title(),"",count(one.list),"",()->{ list=one.list.id; refresh(); });
+            if(usual.getChildCount()>0) all.addView(surface(usual),new LayoutParams(-1,-2));
+            addPage(all); return;
         }
-        addView(scroll(surface(body)),new LayoutParams(-1,-2));
+        addPage(surface(body));
     }
 
-    private static String about(Cobit.Book bill) { return Cobit.label(bill)+"  ·  "+BillPdf.day(bill.date)+(bill.client.isEmpty()?"":"  ·  "+bill.client)+(bill.from.isEmpty()?"":"  ·  from "+bill.from); }
+    /** What is needed less often than the four lists. */
+    private void showMore(CobitWeb web) {
+        LinearLayout body=column(); int count=store.clients().size(); String name=store.profile().get("name");
+        way(body,"Clients",count==0?"None yet":count==1?"1 client":count+" clients",()->go(Tab.CLIENTS));
+        way(body,"Contractor",name.isEmpty()?"Your name, logo and address for the bills":name,()->go(Tab.PROFILE));
+        way(body,"Settings","Metric or imperial, daily backup, Google Drive",()->go(Tab.SETTINGS));
+        way(body,"Use on PC",web==null?"Work in the browser of a PC on the same Wi-Fi":web.paired()?"A PC is connected":"Waiting for the PC",()->go(Tab.PC));
+        way(body,"About COBIT","Version "+CobitBrand.version(activity),this::about);
+        addPage(surface(body));
+    }
+    private void way(LinearLayout body,String name,String about,Runnable click) {
+        if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+        LinearLayout line=row(),words=column(); line.setPadding(dp(Md.PAD),dp(10),dp(8),dp(10)); line.setMinimumHeight(dp(60)); words.addView(label(name,Type.TITLE,Md.ON_SURFACE,500));
+        TextView more=label(about,Type.BODY,Md.ON_SURFACE_VARIANT,400); most(more,2); more.setPadding(0,dp(3),0,0); words.addView(more); line.addView(words,new LayoutParams(0,-2,1));
+        ImageView next=new ImageView(activity); next.setImageDrawable(activity.getDrawable(getResources().getIdentifier("ic_next","drawable",activity.getPackageName()))); next.setColorFilter(Md.OUTLINE); line.addView(next,new LayoutParams(dp(24),dp(24)));
+        pressed(line,click); body.addView(line,new LayoutParams(-1,-2));
+    }
+    /** Under the heading, scrolled when it is longer than the screen. */
+    void addPage(View content) { LinearLayout all=column(); all.addView(content,new LayoutParams(-1,-2)); all.setPadding(0,0,0,dp(Md.MARGIN)); addView(scroll(all),new LayoutParams(-1,0,1)); }
+
+    private static String about(Cobit.Book bill) { return (bill.work.isEmpty()?"":Cobit.label(bill)+"  ·  ")+BillPdf.day(bill.date)+(bill.client.isEmpty()?"":"  ·  "+bill.client)+(bill.from.isEmpty()?"":"  ·  from "+bill.from); }
     static String count(Cobit.ItemList list) { return list.items.size()+(list.items.size()==1?" item":" items"); }
 
     private void showProfile() {
         java.util.Map<String,String> profile=store.profile(); LinearLayout body=column();
         Bitmap logo=CobitLogo.picture(store.logo());
         LinearLayout first=row(); first.setPadding(dp(Md.PAD),0,dp(4),0);
-        first.addView(label("Company logo",Type.BODY,Md.ON_SURFACE_VARIANT,400),new LayoutParams(dp(200),-1));
-        if(logo==null) first.addView(label("None yet",Type.HEADER,Md.OUTLINE,500),new LayoutParams(0,-1,1));
+        if(logo==null) { LinearLayout none=column(); none.setGravity(Gravity.CENTER_VERTICAL); none.addView(label("Company logo",Type.CAPTION,Md.ON_SURFACE_VARIANT,400)); TextView yet=label("None yet",Type.HEADER,Md.OUTLINE,500); yet.setPadding(0,dp(3),0,0); none.addView(yet); first.addView(none,new LayoutParams(0,-1,1)); }
         else {
             // On white, as it is on paper.
-            ImageView shown=new ImageView(activity); shown.setImageBitmap(logo); shown.setAdjustViewBounds(true); shown.setMaxWidth(dp(160)); shown.setContentDescription("Company logo");
+            ImageView shown=new ImageView(activity); shown.setImageBitmap(logo); shown.setAdjustViewBounds(true); shown.setMaxWidth(dp(130)); shown.setContentDescription("Company logo");
             android.graphics.drawable.GradientDrawable paper=new android.graphics.drawable.GradientDrawable(); paper.setColor(0xffffffff); paper.setCornerRadius(dp(Md.CORNER)); shown.setBackground(paper); shown.setPadding(dp(6),dp(4),dp(6),dp(4));
             first.addView(shown,new LayoutParams(-2,dp(42))); first.addView(new View(activity),new LayoutParams(0,1,1));
             first.addView(action("Remove",Md.ERROR,()->Popup.confirm(activity,"Remove the logo?","Bills are printed without it from then on.","Keep","Remove",()->store.setLogo(null))),new LayoutParams(-2,dp(40)));
@@ -160,24 +195,77 @@ final class CobitView extends LinearLayout {
             try { activity.startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),PICTURE); }
             catch(android.content.ActivityNotFoundException none) { Md.toast(this,"No app here can choose a picture. Add it from the PC."); }
         }),new LayoutParams(-2,dp(40)));
-        body.addView(first,new LayoutParams(-1,dp(logo==null?40:50)));
+        body.addView(first,new LayoutParams(-1,dp(54)));
+        List<String> trades=new ArrayList<>(); for(Trades.Trade one:store.chosenTrades()) trades.add(one.list.name);
+        field(body,"Trades",trades.isEmpty()?"None chosen":String.join(", ",trades),this::chooseTrades);
         for(String[] field:Cobit.PROFILE) {
-            String value=profile.get(field[0]);
-            if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
-            LinearLayout line=row(); line.setPadding(dp(Md.PAD),0,dp(Md.PAD),0);
-            line.addView(label(field[1],Type.BODY,Md.ON_SURFACE_VARIANT,400),new LayoutParams(dp(200),-1));
-            TextView shown=label(value.isEmpty()?"Not filled in":value,Type.HEADER,value.isEmpty()?Md.OUTLINE:Md.ON_SURFACE,500); single(shown);
-            line.addView(shown,new LayoutParams(0,-1,1));
-            body.addView(line,new LayoutParams(-1,dp(34)));
+            field(body,field[1],profile.get(field[0]),this::editProfile);
         }
-        body.addView(rule(),new LayoutParams(-1,dp(1)));
-        LinearLayout under=row(); under.setPadding(dp(Md.PAD),0,dp(4),0); int count=store.terms().size();
-        under.addView(label("Quotation terms",Type.BODY,Md.ON_SURFACE_VARIANT,400),new LayoutParams(dp(200),-1));
-        under.addView(label(count==0?"None":count+(count==1?" term":" terms"),Type.HEADER,Md.ON_SURFACE,500),new LayoutParams(0,-1,1));
-        under.addView(action("Edit terms",Md.PRIMARY,this::terms),new LayoutParams(-2,-1)); body.addView(under,new LayoutParams(-1,dp(34)));
-        MaterialCardView card=surface(body); card.setOnClickListener(v->editProfile());
-        LinearLayout all=column(); all.addView(card,new LayoutParams(-1,-2)); addView(scroll(all),new LayoutParams(-1,0,1));
-        TextView note=label("Printed at the top of every bill",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); note.setPadding(dp(4),dp(8),0,0); all.addView(note);
+        LinearLayout all=column(); all.addView(surface(body),new LayoutParams(-1,-2));
+        TextView note=label("Printed at the top of every bill",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); note.setPadding(dp(4),dp(8),0,0); all.addView(note); addPage(all);
+    }
+    /** Which trades the contractor works in, and so which version 0 lists are shown. */
+    private void chooseTrades() {
+        LinearLayout body=column(),all=column();
+        for(Trades.Trade one:store.trades.all.values()) {
+            if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+            com.google.android.material.checkbox.MaterialCheckBox box=new com.google.android.material.checkbox.MaterialCheckBox(activity); box.setText(one.list.name); box.setTextSize(Type.HEADER); box.setTypeface(Md.font(500)); box.setTextColor(Md.ON_SURFACE);
+            box.setButtonTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{Md.PRIMARY,Md.ON_SURFACE_VARIANT})); box.setChecked(store.chosenTrades().contains(one)); box.setPadding(dp(8),0,0,0);
+            box.setOnCheckedChangeListener((changed,on)->store.setTrade(one.id,on));
+            LinearLayout line=row(); line.setPadding(dp(6),0,dp(Md.PAD),0); line.addView(box,new LayoutParams(0,-1,1)); body.addView(line,new LayoutParams(-1,dp(52)));
+        }
+        all.addView(surface(body),new LayoutParams(-1,-2));
+        TextView note=label("Each trade adds a version 0 list of its usual items of work, for you to set rates in. Your own lists and bills stay when one is turned off.",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); most(note,4); note.setPadding(dp(4),dp(8),dp(4),0); all.addView(note);
+        Popup.page(activity,"Trades",plainScroll(all),Popup.close("Close"));
+    }
+    /** One detail, its name over it. */
+    void field(LinearLayout body,String name,String value,Runnable click) {
+        if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+        LinearLayout line=column(); line.setPadding(dp(Md.PAD),dp(8),dp(Md.PAD),dp(8)); line.addView(label(name,Type.CAPTION,Md.ON_SURFACE_VARIANT,400));
+        TextView shown=label(value.isEmpty()?"Not filled in":value,Type.HEADER,value.isEmpty()?Md.OUTLINE:Md.ON_SURFACE,500); most(shown,4); shown.setPadding(0,dp(3),0,0); line.addView(shown);
+        pressed(line,click); body.addView(line,new LayoutParams(-1,-2));
+    }
+
+    private void showSettings() {
+        LinearLayout body=column(); int count=store.terms().size(); boolean daily=DailyBackup.on(activity),connected=DailyBackup.connected(activity);
+        setting(body,"Measurements","For every bill and estimate not finalised",false,either("Metric","Imperial",store.imperial(),store::setImperial));
+        setting(body,"Quotation terms",count==0?"None":count+(count==1?" term":" terms"),false,action("Edit",Md.PRIMARY,this::terms));
+        setting(body,"Daily backup",DailyBackup.about(activity,false),DailyBackup.wrong(activity,false),either("Off","On",daily,on->DailyBackup.turn(activity,on)));
+        setting(body,"Google Drive",DailyBackup.about(activity,true),DailyBackup.wrong(activity,true),connected?action("Disconnect",Md.ERROR,()->Popup.confirm(activity,"Disconnect Google Drive?","Daily backups stop going there. The file already in your Drive stays.","Keep","Disconnect",()->DailyBackup.disconnect(activity))):action("Connect",Md.PRIMARY,this::askDrive));
+        LinearLayout both=row(); both.addView(action("Restore",Md.PRIMARY,this::chooseBackup),new LayoutParams(-2,dp(40))); both.addView(action("Back up now",Md.PRIMARY,this::backup),new LayoutParams(-2,dp(40)));
+        setting(body,"Backup","Everything in one file",false,both);
+        LinearLayout all=column(); all.addView(surface(body),new LayoutParams(-1,-2));
+        TextView note=label("Daily backups are in Downloads/COBIT, one for each day with changes, the last 30 of them. The files are not encrypted.",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); most(note,4); note.setPadding(dp(4),dp(8),dp(4),0); all.addView(note); addPage(all);
+    }
+    private void setting(LinearLayout body,String name,String about,boolean wrong,View control) {
+        if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+        LinearLayout line=row(),words=column(); line.setPadding(dp(Md.PAD),dp(9),dp(8),dp(9)); line.setMinimumHeight(dp(58));
+        words.addView(label(name,Type.HEADER,Md.ON_SURFACE,500)); TextView more=label(about,Type.BODY,wrong?Md.ERROR:Md.ON_SURFACE_VARIANT,400); most(more,4); more.setPadding(0,dp(3),dp(8),0); words.addView(more);
+        line.addView(words,new LayoutParams(0,-2,1)); line.addView(control,new LayoutParams(-2,-2)); body.addView(line,new LayoutParams(-1,-2));
+    }
+
+    // Google Drive
+
+    private void askDrive() {
+        if(!DailyBackup.hasDrive(activity)) {
+            Popup.show(activity,"Install Google Drive first",Popup.text(activity,"Install the Google Drive app and sign in to it with your Google account. Then come back here and tap Connect.",Type.TITLE,Md.ON_SURFACE),600,Popup.close("Close"),Popup.run("Get Google Drive",Popup.FILLED,()->{
+                try { activity.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+DailyBackup.DRIVE_APP))); } catch(android.content.ActivityNotFoundException none) { Md.toast(this,"There is no Play Store on this phone"); }
+            }));
+            return;
+        }
+        Popup.show(activity,"Connect Google Drive",Popup.text(activity,"On the next screen, open the menu at the top left and choose Drive. Go to the folder you want and tap Save.\n\nCOBIT makes one file there and keeps it up to date. It cannot see anything else in your Drive.",Type.TITLE,Md.ON_SURFACE),600,Popup.close("Cancel"),Popup.run("Choose a place",Popup.FILLED,()->{
+            try { activity.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,DailyBackup.FILE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),DRIVE); }
+            catch(android.content.ActivityNotFoundException none) { Md.toast(this,"No app here can choose a place"); }
+        }));
+    }
+    /** The file made for the backups. One made elsewhere, such as on the phone itself, is taken away again. */
+    void connect(Uri file) {
+        if(DailyBackup.DRIVE.equals(file.getAuthority())) { DailyBackup.connect(activity,file); return; }
+        new Thread(()->{
+            try { android.provider.DocumentsContract.deleteDocument(activity.getContentResolver(),file); }
+            catch(java.io.FileNotFoundException | RuntimeException error) { android.util.Log.w("Cobit","Could not remove the empty file",error); }
+        },"cobit-drive").start();
+        Popup.show(activity,"That place is not in Google Drive",Popup.text(activity,"Tap Connect again, and choose Drive from the menu at the top left before you tap Save.",Type.TITLE,Md.ON_SURFACE),600,Popup.close("Close"));
     }
 
     /** The picture chosen as the logo. Read away from the main thread, as it may come from a slow place. */
@@ -200,19 +288,20 @@ final class CobitView extends LinearLayout {
         LinearLayout body=column(); body.setPadding(dp(Md.PAD),dp(12),dp(Md.PAD),dp(14));
         if(web==null) body.addView(Popup.text(activity,"Work on your bills in the browser of a PC on the same Wi-Fi. They stay on this phone; the PC only shows them.",Type.HEADER,Md.ON_SURFACE));
         else {
-            String address=CobitWeb.address(); LinearLayout both=row();
+            String address=CobitWeb.address(); LinearLayout both=column();
             String[][] steps={{"Open on the PC",address==null?"No Wi-Fi":address+":"+web.port()},{"Enter this code",web.code().substring(0,3)+" "+web.code().substring(3)}};
             for(String[] step:steps) {
                 LinearLayout one=column(); one.addView(label(step[0],Type.CAPTION,Md.ON_SURFACE_VARIANT,400));
-                one.addView(label(step[1],Type.DISPLAY,Md.ON_SURFACE,400),new LayoutParams(-1,dp(42)));
-                both.addView(one,new LayoutParams(0,-2,1));
+                one.addView(label(step[1],Type.DISPLAY,Md.ON_SURFACE,400),new LayoutParams(-1,dp(44)));
+                if(both.getChildCount()>0) one.setPadding(0,dp(14),0,0);
+                both.addView(one,new LayoutParams(-1,-2));
             }
             body.addView(both);
         }
         addView(surface(body),new LayoutParams(-1,-2));
         TextView note=label(web==null?"Use it on your own Wi-Fi: the page is not encrypted.":(web.paired()?"A PC is connected.":"Waiting for the PC.")+"  Not encrypted, so use your own Wi-Fi.  Stops after two hours without use.",
             Type.CAPTION,web!=null && web.paired()?Md.SUCCESS:Md.ON_SURFACE_VARIANT,400);
-        note.setPadding(dp(4),dp(8),0,0); addView(note);
+        most(note,3); note.setPadding(dp(4),dp(8),dp(4),0); addView(note);
     }
 
     private void about() {
@@ -230,13 +319,15 @@ final class CobitView extends LinearLayout {
     }
     private void backup() {
         if(android.os.Build.VERSION.SDK_INT<29) { Md.toast(this,"Backup needs Android 10"); return; }
-        menu("Backup",new String[]{"Save a backup","Restore from a backup"},()->{
-            try { String name=CobitBackup.save(activity,store); Popup.show(activity,"Backup saved",Popup.text(activity,name+"\nIt is in Downloads/COBIT on this phone, with the contractor's details, clients, bills, estimates, contracts and item lists. Keep a copy somewhere else too.",Type.TITLE,Md.ON_SURFACE),640,Popup.close("Done")); }
-            catch(java.io.IOException | RuntimeException error) { android.util.Log.w("Cobit","Could not save a backup",error); Md.toast(this,"Could not save the backup"); }
-        },()->{
-            try { activity.startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),BACKUP); }
-            catch(android.content.ActivityNotFoundException none) { Md.toast(this,"No app here can choose a file. Restore it from the PC."); }
-        });
+        try {
+            String name=CobitBackup.save(activity,store); DailyBackup.run(activity);
+            Popup.show(activity,"Backup saved",Popup.text(activity,name+"\nIt is in Downloads/COBIT on this phone, with the contractor's details, clients, bills, estimates, contracts and item lists."+(DailyBackup.connected(activity)?"":" Keep a copy somewhere else too."),Type.TITLE,Md.ON_SURFACE),640,Popup.close("Done"));
+        } catch(java.io.IOException | RuntimeException error) { android.util.Log.w("Cobit","Could not save a backup",error); Md.toast(this,"Could not save the backup"); }
+    }
+    private void chooseBackup() {
+        if(android.os.Build.VERSION.SDK_INT<29) { Md.toast(this,"Restoring needs Android 10"); return; }
+        try { activity.startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),BACKUP); }
+        catch(android.content.ActivityNotFoundException none) { Md.toast(this,"No app here can choose a file. Restore it from the PC."); }
     }
     /** Asks before the chosen file takes the place of what is here. */
     void restore(Uri file) {
@@ -275,7 +366,8 @@ final class CobitView extends LinearLayout {
     private void quote(Cobit.ItemList items) {
         int open=0; for(Cobit.Item item:items.items) if(item.rate==null) open++;
         if(items.items.isEmpty()) { Md.toast(this,"This list has no items yet"); return; }
-        if(open>0) { Md.toast(this,open+(open==1?" item has":" items have")+" no rate. Set it before you quote."); return; }
+        if(open==items.items.size()) { Md.toast(this,"No item has a rate yet. Set one before you quote."); return; }
+        if(open>0) Md.toast(this,open+(open==1?" item has no rate and is":" items have no rate and are")+" left out of the quotation.");
         FormEditor.show(activity,"Quotation from "+items.title(),new String[]{"Name of work","Client","Quotation no."},new String[]{items.work,items.client,items.number},false,"Choose client",fields->clients.choose(client->fields[1].setText(client.get("name"))),typed->{
             store.editList(items.id,l->{ l.work=typed[0]; l.client=typed[1]; l.number=typed[2]; });
             Cobit.ItemList now=store.list(items.id); if(now!=null) send(BillPdf.fileName(now),BillPdf.of(now,store));
@@ -302,13 +394,13 @@ final class CobitView extends LinearLayout {
     void stamp(LinearLayout header,String of,Runnable click) {
         MaterialButton status=Md.button(activity,Md.CONTAINER_HIGHEST,color(of)); status.setText(Cobit.status(of)[1]); status.setTextSize(Type.BODY); status.setTypeface(Md.font(500));
         status.setPadding(dp(11),0,dp(11),0); status.setContentDescription("Status: "+Cobit.status(of)[1]); status.setOnClickListener(v->click.run());
-        LayoutParams beside=new LayoutParams(-2,dp(32)); beside.setMargins(0,0,dp(Md.GAP),0); header.addView(status,beside);
+        LayoutParams beside=new LayoutParams(-2,dp(32)); beside.setMargins(0,0,0,0); header.addView(status,beside);
     }
     /** Makes a bill from an estimate and opens it. */
     private void convert(Cobit.Book estimate) {
         Consumer<Boolean> make=measures->{
             Cobit.Book bill=store.convert(estimate.id,"running",measures); if(bill==null) return;
-            bar.selectTab(bar.getTabAt(Tab.BILLS.ordinal())); year=null; book=bill.id; amounts=false;
+            go(Tab.BILLS); year=null; showBill(bill.id);
             Md.toast(this,Cobit.label(bill)+" made. "+Cobit.label(estimate)+" stays as it is.");
         };
         menu("Make a bill with",new String[]{"Items, rates and measurements","Items and rates only"},()->make.accept(true),()->make.accept(false));
@@ -317,41 +409,44 @@ final class CobitView extends LinearLayout {
     private void showBook(Cobit.Book bill) {
         LinearLayout header=heading(bill.work.isEmpty()?Cobit.label(bill):bill.work,about(bill)+(bill.rates.isEmpty()?"":"  ·  "+bill.rates),this::details);
         boolean estimate=Cobit.estimate(bill),locked=Cobit.locked(bill); String word=estimate?"estimate":"bill";
-        stamp(header,bill.status,()->status(bill));
-        header.addView(either("Measurements","Abstract",amounts,on->{ amounts=on; refresh(); }),new LayoutParams(-2,-1));
-        if(estimate) header.addView(action("Make bill",Md.PRIMARY,()->convert(bill)),new LayoutParams(-2,dp(40)));
+        LinearLayout strip=strip(); strip.addView(either("Measurements","Abstract",amounts,on->{ amounts=on; refresh(); }),new LayoutParams(-2,-1)); strip.addView(new View(activity),new LayoutParams(0,1,1)); stamp(strip,bill.status,()->status(bill));
         header.addView(icon("ic_share","Share PDF",Md.PRIMARY,this::share),new LayoutParams(dp(40),dp(40)));
         java.util.LinkedHashMap<String,Runnable> more=new java.util.LinkedHashMap<>();
         if(!locked) {
             more.put("Edit details",this::details);
             if(!estimate) more.put("Type: "+Cobit.kind(bill.kind)[1],()->kind(bill));
+            if(estimate) more.put("Make bill",()->convert(bill));
             if(estimate) more.put("Make a contract",()->contracts.make(bill.id));
             more.put(bill.rates.isEmpty()?"Choose rates":"Change rates",()->rates(null));
             more.put(bill.discount==null?"Give a discount":"Discount: "+Cobit.percent(bill)+"%",()->discount(bill));
-            more.put(bill.imperial?"Show in metres":"Show in feet and inches",()->edit(bill.id,b->b.imperial=!bill.imperial));
         }
         more.put("Delete "+word,()->Popup.confirm(activity,"Delete this "+word+"?","Its measurements go with it. It cannot be brought back.","Keep","Delete",()->{ String id=bill.id; book=null; store.deleteBook(id); }));
         header.addView(icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->menu(bill.work.isEmpty()?Cobit.label(bill):bill.work,more.keySet().toArray(new String[0]),more.values().toArray(new Runnable[0]))),new LayoutParams(dp(40),dp(40)));
         if(amounts) showAmounts(bill); else showMeasures(bill);
         Cobit.Total total=Cobit.total(bill);
         addView(rule(),new LayoutParams(-1,dp(1)));
-        LinearLayout foot=row(); foot.setPadding(dp(4),0,dp(4),0);
-        TextView left=label(total.open>0?total.open+(total.open==1?" item":" items")+" "+Cobit.open(bill)+": check the rate and measurements":"GST and other taxes are not included",Type.CAPTION,total.open>0?Md.ERROR:Md.ON_SURFACE_VARIANT,400);
-        single(left); foot.addView(left,new LayoutParams(0,-1,1));
-        if(bill.discount!=null) { TextView off=label("₹ "+Cobit.money(total.gross)+"  less "+Cobit.percent(bill)+"%",Type.CAPTION,Md.ON_SURFACE,500); off.setPadding(0,0,dp(14),0); if(!locked) off.setOnClickListener(v->discount(bill)); foot.addView(off,new LayoutParams(-2,-1)); }
-        TextView sum=label(bill.discount!=null?"Net, excluding taxes":estimate?"Estimated, excluding taxes":"Total excluding taxes",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); sum.setPadding(0,0,dp(14),0); foot.addView(sum,new LayoutParams(-2,-1));
-        foot.addView(label("₹ "+Cobit.money(total.amount),Type.HEADLINE,Md.ON_SURFACE,500),new LayoutParams(-2,-1));
-        addView(foot,new LayoutParams(-1,dp(34)));
+        String note=total.open>0?total.open+(total.open==1?" item":" items")+" "+Cobit.open(bill)+": check the rate and measurements":"GST and other taxes are not included";
+        foot(bill.discount!=null?"Net, excluding taxes":estimate?"Estimated, excluding taxes":"Total excluding taxes","₹ "+Cobit.money(total.amount),note,total.open>0,bill.discount==null?"":"₹ "+Cobit.money(total.gross)+" less "+Cobit.percent(bill)+"%",locked?null:()->discount(bill));
     }
+    /** What it all comes to, under a page that scrolls. */
+    void foot(String name,String sum,String note,boolean wrong,String off,Runnable discount) {
+        LinearLayout foot=column(),first=row(),second=row(); foot.setPadding(dp(4),dp(8),dp(4),dp(10));
+        first.addView(label(name,Type.BODY,Md.ON_SURFACE,500),new LayoutParams(0,-2,1)); first.addView(label(sum,Type.HEADLINE,Md.ON_SURFACE,500)); foot.addView(first);
+        TextView left=label(note,Type.CAPTION,wrong?Md.ERROR:Md.ON_SURFACE_VARIANT,400); most(left,2); second.addView(left,new LayoutParams(0,-2,1));
+        if(!off.isEmpty()) { TextView less=label(off,Type.CAPTION,Md.ON_SURFACE,500); less.setPadding(dp(8),0,0,0); if(discount!=null) less.setOnClickListener(v->discount.run()); second.addView(less); }
+        second.setPadding(0,dp(4),0,0); foot.addView(second); addView(foot,new LayoutParams(-1,-2));
+    }
+    /** A second line under the heading, for what does not fit beside the name. */
+    LinearLayout strip() { LinearLayout strip=row(); addView(strip,new LayoutParams(-1,dp(44))); return strip; }
 
     /** The one line at the top of an opened bill or list: back, its name with what belongs to it underneath, then what the caller adds. */
     LinearLayout heading(String title,String detail,Runnable edit) {
         LinearLayout header=row();
         header.addView(icon("ic_back","Back",Md.ON_SURFACE,this::back),new LayoutParams(dp(40),dp(40)));
         LinearLayout text=column(); text.setGravity(Gravity.CENTER_VERTICAL); text.setPadding(dp(4),0,dp(10),0); text.setOnClickListener(v->edit.run());
-        TextView name=label(title,Type.TITLE,Md.ON_SURFACE,600),more=label(detail,Type.CAPTION,Md.ON_SURFACE_VARIANT,400); single(name); single(more); more.setPadding(0,dp(2),0,0);
-        text.addView(name); text.addView(more); header.addView(text,new LayoutParams(0,-1,1));
-        addView(header,new LayoutParams(-1,dp(42)));
+        TextView name=label(title,Type.TITLE,Md.ON_SURFACE,600),more=label(detail,Type.CAPTION,Md.ON_SURFACE_VARIANT,400); most(name,2); most(more,2); more.setPadding(0,dp(3),0,0); header.setMinimumHeight(dp(Md.BAR)); header.setPadding(0,dp(6),0,dp(4));
+        text.addView(name); text.addView(more); header.addView(text,new LayoutParams(0,-2,1));
+        addView(header,new LayoutParams(-1,-2));
         return header;
     }
 
@@ -362,11 +457,11 @@ final class CobitView extends LinearLayout {
             int at=i; if(i>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
             TextView choice=action(names[i],names[i].startsWith("Delete")?Md.ERROR:Md.ON_SURFACE,()->{ open[0].dismiss(); actions[at].run(); });
             choice.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); choice.setTextSize(Type.HEADER); choice.setPadding(dp(4),0,dp(4),0);
-            body.addView(choice,new LayoutParams(-1,dp(42)));
+            body.addView(choice,new LayoutParams(-1,dp(46)));
         }
         // More than the screen holds is scrolled, the last one in sight cut so that it shows there are others.
-        int most=getResources().getDisplayMetrics().heightPixels-dp(96); LinearLayout shown=body;
-        if(names.length*dp(43)>most) { shown=column(); shown.addView(plainScroll(body),new LayoutParams(-1,(most/dp(43)-1)*dp(43)+dp(26))); }
+        int most=getResources().getDisplayMetrics().heightPixels*2/3; LinearLayout shown=body;
+        if(names.length*dp(47)>most) { shown=column(); shown.addView(plainScroll(body),new LayoutParams(-1,(most/dp(47)-1)*dp(47)+dp(28))); }
         open[0]=Popup.show(activity,title,shown,400,Popup.close("Close"));
     }
 
@@ -379,55 +474,68 @@ final class CobitView extends LinearLayout {
     }
 
     private void showMeasures(Cobit.Book bill) {
-        LinearLayout heads=cells(new String[]{"Sl","Description","Nos","Length","Breadth","Height/Depth","Quantity"},MEASURES,Md.ON_SURFACE_VARIANT,400,Type.CAPTION);
-        heads.addView(new View(activity),new LayoutParams(dp(BUTTONS),1)); addView(heads,new LayoutParams(-1,dp(24)));
         addView(rule(),new LayoutParams(-1,dp(1)));
-        LinearLayout body=column();
+        LinearLayout body=column(); boolean locked=Cobit.locked(bill);
         for(int i=0;i<bill.entries.size();i++) {
             Cobit.Entry entry=bill.entries.get(i); Cobit.Unit unit=Cobit.unit(entry.item.unit); Cobit.Sum sum=Cobit.sum(entry);
-            LinearLayout band=row(); float words=0; for(int w=1;w<MEASURES.length-1;w++) words+=MEASURES[w];
-            LinearLayout named=cells(new String[]{String.valueOf(i+1),entry.item.name+"  ·  "+unit.name,sum.wrong>0?"check":Cobit.figure(sum.quantity,unit)},new float[]{MEASURES[0],words,MEASURES[MEASURES.length-1]},Md.ON_SURFACE,600,Type.BODY);
-            if(sum.wrong>0) ((TextView)named.getChildAt(2)).setTextColor(Md.ERROR);
-            band.addView(named,new LayoutParams(0,-1,1));
-            if(Cobit.locked(bill)) band.addView(new View(activity),new LayoutParams(dp(BUTTONS),1));
-            else {
-                band.addView(icon("ic_add","Add a measurement to "+entry.item.name,Md.PRIMARY,()->measure(entry.item.key,null)),new LayoutParams(dp(BUTTONS/2),-1));
-                band.addView(icon("ic_trash","Remove "+entry.item.name,Md.OUTLINE,()->remove(entry)),new LayoutParams(dp(BUTTONS/2),-1));
+            if(i>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+            LinearLayout band=row(); LinearLayout named=item(String.valueOf(i+1),entry.item.name,"",sum.wrong>0?"check":Cobit.figure(sum.quantity,unit)+" "+unit.name,"",sum.wrong>0?Md.ERROR:Md.ON_SURFACE,true);
+            band.addView(named,new LayoutParams(0,-2,1));
+            if(!locked) {
+                band.addView(icon("ic_add","Add a measurement to "+entry.item.name,Md.PRIMARY,()->measure(entry.item.key,null)),new LayoutParams(dp(38),dp(40)));
+                band.addView(icon("ic_trash","Remove "+entry.item.name,Md.OUTLINE,()->remove(entry)),new LayoutParams(dp(38),dp(40)));
             }
-            body.addView(band,new LayoutParams(-1,dp(38)));
+            body.addView(band,new LayoutParams(-1,-2));
             for(int r=0;r<entry.rows.size();r++) {
                 Cobit.Row row=entry.rows.get(r); String quantity; boolean wrong=false;
                 try { BigDecimal value=Cobit.quantity(row.cells,unit); quantity=value==null?"":Cobit.figure(value,unit); }
                 catch(IllegalArgumentException | ArithmeticException error) { quantity="check"; wrong=true; }
-                LinearLayout line=cells(new String[]{"",row.cells[0].isEmpty()?"Measurement "+(r+1):row.cells[0],row.cells[1],Cobit.length(row.cells[2],bill.imperial),Cobit.length(row.cells[3],bill.imperial),
-                    Cobit.length(row.cells[4],bill.imperial),quantity},MEASURES,Md.ON_SURFACE_VARIANT,400,Type.BODY);
-                if(wrong) ((TextView)line.getChildAt(6)).setTextColor(Md.ERROR);
-                line.addView(new View(activity),new LayoutParams(dp(BUTTONS),1));
-                if(!Cobit.locked(bill)) pressed(line,()->measure(entry.item.key,row.id));
-                body.addView(line,new LayoutParams(-1,dp(32)));
+                LinearLayout line=item("",row.cells[0].isEmpty()?"Measurement "+(r+1):row.cells[0],sizes(row.cells,bill.imperial),quantity,"",wrong?Md.ERROR:Md.ON_SURFACE,false);
+                if(!locked) pressed(line,()->measure(entry.item.key,row.id));
+                body.addView(line,new LayoutParams(-1,-2));
             }
-            body.addView(rule(),new LayoutParams(-1,dp(1)));
         }
-        TextView add=action("Add item of work",Md.PRIMARY,this::addItem); add.setPadding(dp(4),0,dp(12),0);
-        if(!Cobit.locked(bill)) body.addView(add,new LayoutParams(-2,dp(40)));
+        if(!locked) {
+            if(!bill.entries.isEmpty()) body.addView(rule(),new LayoutParams(-1,dp(1)));
+            LinearLayout next=row(); next.addView(action("Add item of work",Md.PRIMARY,this::addItem),new LayoutParams(-2,dp(44))); next.addView(new View(activity),new LayoutParams(0,1,1));
+            if(Cobit.estimate(bill)) next.addView(action("Make bill",Md.PRIMARY,()->convert(bill)),new LayoutParams(-2,dp(44)));
+            body.addView(next,new LayoutParams(-1,-2));
+        } else if(Cobit.estimate(bill)) body.addView(action("Make bill",Md.PRIMARY,()->convert(bill)),new LayoutParams(-2,dp(44)));
         addView(scroll(body),new LayoutParams(-1,0,1));
+    }
+    /** Nos and dimensions as they are multiplied, those left out aside. */
+    private static String sizes(String[] cells,boolean imperial) {
+        StringBuilder text=new StringBuilder(cells[1]);
+        for(int i=2;i<5;i++) if(!cells[i].isEmpty()) text.append(text.length()==0?"":" × ").append(Cobit.length(cells[i],imperial));
+        return text.toString();
     }
 
     private void showAmounts(Cobit.Book bill) {
-        addView(cells(new String[]{"Sl","Description of work","Quantity","Unit","Rate (₹)","Amount (₹)"},BILL,Md.ON_SURFACE_VARIANT,400,Type.CAPTION),new LayoutParams(-1,dp(24)));
         addView(rule(),new LayoutParams(-1,dp(1)));
         LinearLayout body=column();
         for(int i=0;i<bill.entries.size();i++) {
             Cobit.Entry entry=bill.entries.get(i); Cobit.Unit unit=Cobit.unit(entry.item.unit); Cobit.Sum sum=Cobit.sum(entry);
-            LinearLayout line=cells(new String[]{String.valueOf(i+1),entry.item.name,sum.wrong>0?"check":Cobit.figure(sum.quantity,unit),unit.name,
-                entry.item.rate==null?"not set":Cobit.money(entry.item.rate),sum.amount==null?Cobit.open(bill):Cobit.money(sum.amount)},BILL,Md.ON_SURFACE,400,Type.BODY);
-            if(sum.wrong>0) ((TextView)line.getChildAt(2)).setTextColor(Md.ERROR);
-            if(entry.item.rate==null) ((TextView)line.getChildAt(4)).setTextColor(Md.ERROR);
-            if(sum.amount==null) ((TextView)line.getChildAt(5)).setTextColor(Md.ERROR);
-            pressed(line,()->{ amounts=false; refresh(); });
-            body.addView(line,new LayoutParams(-1,dp(36))); body.addView(rule(),new LayoutParams(-1,dp(1)));
+            if(i>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+            LinearLayout line=item(String.valueOf(i+1),entry.item.name,(sum.wrong>0?"Check the measurements":Cobit.figure(sum.quantity,unit)+" "+unit.name)+(entry.item.rate==null?"  ·  no rate set":"  at  ₹ "+Cobit.money(entry.item.rate)),
+                sum.amount==null?Cobit.open(bill):"₹ "+Cobit.money(sum.amount),"",sum.amount==null?Md.ERROR:Md.ON_SURFACE,true);
+            pressed(line,()->{ amounts=false; refresh(); }); body.addView(line,new LayoutParams(-1,-2));
         }
+        if(bill.entries.isEmpty()) none(body,"No items of work yet");
         addView(scroll(body),new LayoutParams(-1,0,1));
+    }
+
+    /** One numbered row: words over a quieter line at the left, a figure over another at the right. */
+    LinearLayout item(String number,String title,String detail,String right,String under,int color,boolean strong) {
+        LinearLayout line=row(); line.setGravity(Gravity.TOP); line.setPadding(dp(4),dp(strong?11:7),dp(4),dp(strong?11:7));
+        line.addView(label(number,Type.BODY,Md.ON_SURFACE_VARIANT,400),new LayoutParams(dp(26),-2));
+        LinearLayout words=column(),figures=column();
+        TextView head=label(title,strong?Type.HEADER:Type.BODY,strong?Md.ON_SURFACE:Md.ON_SURFACE_VARIANT,strong?500:400); most(head,3); words.addView(head);
+        if(!detail.isEmpty()) { TextView more=label(detail,strong?Type.BODY:Type.CAPTION,strong?Md.ON_SURFACE_VARIANT:Md.OUTLINE,400); most(more,2); more.setPadding(0,dp(4),0,0); words.addView(more); }
+        line.addView(words,new LayoutParams(0,-2,1)); figures.setPadding(dp(10),0,0,0);
+        TextView figure=label(right,strong?Type.HEADER:Type.BODY,color,strong?500:400); figure.setGravity(Gravity.RIGHT); figures.addView(figure,new LayoutParams(-1,-2));
+        if(!under.isEmpty()) { TextView more=label(under,Type.CAPTION,Md.ON_SURFACE_VARIANT,400); more.setGravity(Gravity.RIGHT); more.setPadding(0,dp(5),0,0); figures.addView(more,new LayoutParams(-1,-2)); }
+        line.addView(figures,new LayoutParams(-2,-2));
+        return line;
     }
 
     private void remove(Cobit.Entry entry) {
@@ -447,14 +555,14 @@ final class CobitView extends LinearLayout {
         });
     }
 
-    /** One measurement, on the same screen as in ARLU's notes. */
+    /** One measurement. */
     private void measure(String key,String rowId) {
         String id=book; Cobit.Book bill=store.book(id); if(bill==null) return;
         Cobit.Entry entry=bill.entry(key); if(entry==null) return;
         Cobit.Row row=rowId==null?null:entry.row(rowId);
         String[] cells=row==null?new String[]{"","","","",""}:row.cells;
         int number=row==null?entry.rows.size()+1:entry.rows.indexOf(row)+1;
-        Dialog editor=MeasureEditor.show(activity,number,bill.imperial,row==null,cells,new MeasureEditor.Result() {
+        MeasureEditor.show(activity,number,bill.imperial,row==null,cells,new MeasureEditor.Result() {
             @Override public void save(String[] saved,boolean another) {
                 if(!String.join("",saved).isEmpty()) edit(id,b->{
                     Cobit.Entry now=b.entry(key); if(now==null) return;
@@ -465,7 +573,6 @@ final class CobitView extends LinearLayout {
             }
             @Override public void delete() { edit(id,b->{ Cobit.Entry now=b.entry(key); if(now!=null) now.rows.removeIf(one->one.id.equals(rowId)); }); }
         });
-        editor.setOnDismissListener(d->immersive());
     }
 
     private void addItem() {
@@ -487,10 +594,10 @@ final class CobitView extends LinearLayout {
     private void rates(Runnable then) {
         String id=book; List<Cobit.ItemList> lists=store.lists(); Cobit.Book bill=store.book(id); if(bill==null) return;
         LinearLayout body=column(); Dialog[] page={null};
-        if(lists.isEmpty()) none(body,"No item lists yet. Make one under Item lists first.");
+        if(lists.isEmpty()) none(body,"No item lists yet. Make one under Lists first.");
         for(Cobit.ItemList one:lists) line(body,one.title(),"",one.id.equals(bill.list)?"In use":count(one),"",()->{
             int[] missing={0}; edit(id,b->missing[0]=Cobit.apply(b,one)); page[0].dismiss();
-            Md.toast(this,missing[0]==0?"Rates of "+one.title()+" applied":missing[0]+(missing[0]==1?" item is":" items are")+" not in "+one.title()+" and kept the old rate");
+            Md.toast(this,missing[0]==0?"Rates of "+one.title()+" applied":missing[0]+(missing[0]==1?" item has":" items have")+" no rate in "+one.title()+" and kept the old one");
             if(then!=null) then.run();
         });
         page[0]=Popup.page(activity,"Apply rates from",plainScroll(surface(body)),Popup.close("Close"));
@@ -513,33 +620,47 @@ final class CobitView extends LinearLayout {
         String to=whatsapp;
         Popup.Action others=Popup.run("Other apps",Popup.TONAL,()->activity.startActivity(Intent.createChooser(send,"Send "+name)));
         String text=name+"\nIt is in Downloads/COBIT on this phone.";
-        if(to==null) Popup.show(activity,"PDF saved",Popup.text(activity,text+"\n\nWhatsApp is not on this phone. To send it from your PC, start COBIT on the PC tab.",Type.TITLE,Md.ON_SURFACE),640,Popup.close("Done"),others);
+        if(to==null) Popup.show(activity,"PDF saved",Popup.text(activity,text+"\n\nWhatsApp is not on this phone. To send it from your PC, open More, Use on PC.",Type.TITLE,Md.ON_SURFACE),640,Popup.close("Done"),others);
         else Popup.show(activity,"PDF saved",Popup.text(activity,text,Type.TITLE,Md.ON_SURFACE),640,Popup.close("Done"),others,Popup.run("WhatsApp",Popup.FILLED,()->activity.startActivity(new Intent(send).setPackage(to))));
     }
 
     // One item list
 
+    /** Version 0 of a trade, which is only looked at, copied and billed from. */
+    private void showTrade(Cobit.ItemList items) {
+        heading(items.title(),count(items),()->{});
+        LinearLayout strip=strip(); strip.addView(action("New version",Md.PRIMARY,()->renew(items)),new LayoutParams(-2,dp(40)));
+        TextView note=label(Trades.NOTE,Type.CAPTION,Md.ON_SURFACE_VARIANT,400); most(note,5); note.setPadding(dp(4),0,dp(4),dp(10)); addView(note);
+        addView(rule(),new LayoutParams(-1,dp(1))); LinearLayout body=column();
+        for(int i=0;i<items.items.size();i++) {
+            Cobit.Item item=items.items.get(i); if(i>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
+            LinearLayout line=item(String.valueOf(i+1),item.name,"",item.unit,"",Md.ON_SURFACE_VARIANT,false);
+            pressed(line,()->Md.toast(this,"Tap New version to set your own rate")); body.addView(line,new LayoutParams(-1,-2));
+        }
+        addView(scroll(body),new LayoutParams(-1,0,1));
+    }
+    private void renew(Cobit.ItemList items) {
+        Cobit.ItemList next=store.duplicate(items.id); if(next==null) return;
+        list=next.id; refresh(); Md.toast(this,next.title()+" made. "+items.title()+" stays as it is.");
+    }
+
     private void showList(Cobit.ItemList items) {
+        if(Trades.is(items.id)) { showTrade(items); return; }
         LinearLayout header=heading(items.title(),count(items)+"  ·  Rates exclude taxes",this::rename);
-        header.addView(action("Quotation",Md.PRIMARY,()->quote(items)),new LayoutParams(-2,dp(40)));
-        header.addView(action("New version",Md.PRIMARY,()->{
-            Cobit.ItemList next=store.duplicate(items.id); if(next==null) return;
-            list=next.id; refresh(); Md.toast(this,next.title()+" made. "+items.title()+" stays as it is.");
-        }),new LayoutParams(-2,dp(40)));
+        LinearLayout strip=strip(); strip.addView(action("Quotation",Md.PRIMARY,()->quote(items)),new LayoutParams(-2,dp(40)));
+        strip.addView(action("New version",Md.PRIMARY,()->renew(items)),new LayoutParams(-2,dp(40)));
         header.addView(icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->menu(items.title(),new String[]{"Rename","Quotation terms","Delete list"},this::rename,this::terms,
             ()->Popup.confirm(activity,"Delete "+items.title()+"?","Bills made with it keep their rates. Other versions stay.","Keep","Delete",()->{ String id=items.id; list=null; store.deleteList(id); }))),new LayoutParams(dp(40),dp(40)));
-        addView(cells(new String[]{"Sl","Item of work","Unit","Rate (₹)"},ITEMS,Md.ON_SURFACE_VARIANT,400,Type.CAPTION),new LayoutParams(-1,dp(24)));
         addView(rule(),new LayoutParams(-1,dp(1)));
         LinearLayout body=column();
         for(int i=0;i<items.items.size();i++) {
             Cobit.Item item=items.items.get(i); int number=i+1;
-            LinearLayout line=cells(new String[]{String.valueOf(number),item.name,item.unit,item.rate==null?"not set":Cobit.money(item.rate)},ITEMS,Md.ON_SURFACE,400,Type.BODY);
-            if(item.rate==null) ((TextView)line.getChildAt(3)).setTextColor(Md.ERROR);
+            LinearLayout line=item(String.valueOf(number),item.name,"",item.rate==null?"not set":"₹ "+Cobit.money(item.rate),"per "+item.unit,item.rate==null?Md.ERROR:Md.ON_SURFACE,true);
             pressed(line,()->item(number,false,item));
-            body.addView(line,new LayoutParams(-1,dp(36))); body.addView(rule(),new LayoutParams(-1,dp(1)));
+            body.addView(line,new LayoutParams(-1,-2)); body.addView(rule(),new LayoutParams(-1,dp(1)));
         }
-        TextView add=action("Add item",Md.PRIMARY,()->item(items.items.size()+1,true,new Cobit.Item(CobitStore.id()))); add.setPadding(dp(4),0,dp(12),0);
-        body.addView(add,new LayoutParams(-2,dp(40)));
+        TextView add=action("Add item",Md.PRIMARY,()->item(items.items.size()+1,true,new Cobit.Item(CobitStore.id()))); 
+        body.addView(add,new LayoutParams(-2,dp(44)));
         addView(scroll(body),new LayoutParams(-1,0,1));
     }
 
@@ -547,7 +668,7 @@ final class CobitView extends LinearLayout {
         String id=list;
         ItemEditor.show(activity,number,adding,item,new ItemEditor.Result() {
             @Override public void save(Cobit.Item saved,boolean another) {
-                store.editList(id,l->put(l,saved)); immersive();
+                store.editList(id,l->put(l,saved));
                 Cobit.ItemList now=store.list(id);
                 if(another && now!=null) item(now.items.size()+1,true,new Cobit.Item(CobitStore.id()));
             }
@@ -562,27 +683,26 @@ final class CobitView extends LinearLayout {
 
     // Parts
 
-    void immersive() { activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY); }
-
     /** One line of a list; put the list on a `surface`. */
     void line(LinearLayout body,String title,String detail,String right,String warning,Runnable click) { line(body,title,detail,right,warning,(String)null,click); }
     void line(LinearLayout body,String title,String detail,String right,String warning,String status,Runnable click) {
         if(body.getChildCount()>0) body.addView(rule(),new LayoutParams(-1,dp(1)));
-        LinearLayout entry=row(); entry.setPadding(dp(Md.PAD),0,dp(Md.PAD),0);
-        LinearLayout text=column(); TextView head=label(title,Type.HEADER,Md.ON_SURFACE,500); single(head); text.addView(head);
-        if(!detail.isEmpty()) { TextView more=label(detail,Type.CAPTION,Md.ON_SURFACE_VARIANT,400); single(more); more.setPadding(0,dp(3),0,0); text.addView(more); }
-        entry.addView(text,new LayoutParams(0,-2,1));
-        if(!warning.isEmpty()) { TextView note=label(warning,Type.CAPTION,Md.ERROR,500); note.setPadding(dp(12),0,dp(12),0); entry.addView(note); }
-        if(status!=null) {
-            TextView state=label(Cobit.status(status)[1],Type.CAPTION,color(status),500); state.setPadding(dp(8),dp(4),dp(8),dp(4));
-            android.graphics.drawable.GradientDrawable fill=new android.graphics.drawable.GradientDrawable(); fill.setColor(Md.CONTAINER_HIGHEST); fill.setCornerRadius(dp(Md.CORNER)); state.setBackground(fill);
-            entry.addView(state,new LayoutParams(-2,-2));
+        LinearLayout entry=column(),first=row(); entry.setGravity(Gravity.CENTER_VERTICAL); entry.setPadding(dp(Md.PAD),dp(10),dp(Md.PAD),dp(10)); entry.setMinimumHeight(dp(48));
+        TextView head=label(title,Type.HEADER,Md.ON_SURFACE,500); most(head,detail.isEmpty()?6:2); first.addView(head,new LayoutParams(0,-2,1));
+        if(!right.isEmpty()) { TextView end=label(right,Type.HEADER,detail.isEmpty()?Md.ON_SURFACE_VARIANT:Md.ON_SURFACE,detail.isEmpty()?400:500); end.setPadding(dp(12),0,0,0); first.addView(end); }
+        entry.addView(first,new LayoutParams(-1,-2));
+        if(!detail.isEmpty() || status!=null) {
+            LinearLayout second=row(); second.setPadding(0,dp(5),0,0);
+            TextView more=label(detail,Type.CAPTION,Md.ON_SURFACE_VARIANT,400); most(more,2); second.addView(more,new LayoutParams(0,-2,1));
+            if(status!=null) {
+                TextView state=label(Cobit.status(status)[1],Type.CAPTION,color(status),500); state.setPadding(dp(8),dp(4),dp(8),dp(4)); state.setBackground(Md.shape(activity,Md.CONTAINER_HIGHEST));
+                LayoutParams beside=new LayoutParams(-2,-2); beside.setMargins(dp(8),0,0,0); second.addView(state,beside);
+            }
+            entry.addView(second,new LayoutParams(-1,-2));
         }
-        TextView end=label(right,Type.HEADER,detail.isEmpty()?Md.ON_SURFACE_VARIANT:Md.ON_SURFACE,detail.isEmpty()?400:500);
-        // Statuses stand in one column, whatever the amounts are.
-        if(status!=null) { end.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); entry.addView(end,new LayoutParams(dp(130),-2)); } else entry.addView(end);
+        if(!warning.isEmpty()) { TextView note=label(warning,Type.CAPTION,Md.ERROR,500); note.setPadding(0,dp(5),0,0); entry.addView(note); }
         pressed(entry,click);
-        body.addView(entry,new LayoutParams(-1,dp(detail.isEmpty()?42:48)));
+        body.addView(entry,new LayoutParams(-1,-2));
     }
     /** Runs on a tap and shows Material's ripple. */
     void pressed(View view,Runnable click) {
@@ -596,25 +716,24 @@ final class CobitView extends LinearLayout {
         button.setContentDescription(says); button.setOnClickListener(v->click.run());
         return button;
     }
-    void none(LinearLayout body,String text) { TextView none=label(text,Type.BODY,Md.OUTLINE,400); none.setPadding(dp(Md.PAD),dp(14),dp(Md.PAD),dp(14)); body.addView(none); }
+    void none(LinearLayout body,String text) { TextView none=label(text,Type.BODY,Md.OUTLINE,400); most(none,6); none.setPadding(dp(Md.PAD),dp(14),dp(Md.PAD),dp(14)); body.addView(none); }
 
-    /** They stand in the title bar, so that every section is one tap away. */
-    TabLayout tabs() {
-        TabLayout tabs=bar=new TabLayout(activity); tabs.setTabMode(TabLayout.MODE_SCROLLABLE); tabs.setTabGravity(TabLayout.GRAVITY_START);
-        tabs.getChildAt(0).setPaddingRelative(0,0,0,0); tabs.setBackgroundColor(0);
-        tabs.setSelectedTabIndicatorColor(Md.PRIMARY); tabs.setTabTextColors(Md.ON_SURFACE_VARIANT,Md.ON_SURFACE);
-        String[] names={"Bills","Estimates","Contracts","Lists","Clients","Profile","PC"};
-        for(Tab one:Tab.values()) {
-            TabLayout.Tab added=tabs.newTab().setText(names[one.ordinal()]); tabs.addTab(added,one==tab); added.view.setPaddingRelative(dp(7),0,dp(7),0); added.view.setMinimumWidth(0);
-            for(int i=0;i<added.view.getChildCount();i++) /* Seven of them share the bar with the time. */ if(added.view.getChildAt(i) instanceof TextView) ((TextView)added.view.getChildAt(i)).setTypeface(Md.font(500));
-        }
-        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override public void onTabSelected(TabLayout.Tab chosen) { open(chosen); }
-            @Override public void onTabUnselected(TabLayout.Tab left) { }
-            @Override public void onTabReselected(TabLayout.Tab same) { open(same); }
-            private void open(TabLayout.Tab chosen) { tab=Tab.values()[chosen.getPosition()]; shut(); post(CobitView.this::refresh); }
-        });
-        return tabs;
+    /** The bar at the foot of the screen. */
+    View navigation() {
+        bar=new BottomNavigationView(activity); bar.setBackgroundColor(Md.CONTAINER); bar.setElevation(0); bar.setLabelVisibilityMode(BottomNavigationView.LABEL_VISIBILITY_LABELED); bar.setMinimumHeight(0);
+        String[][] all={{"Bills","ic_receipt"},{"Estimates","ic_estimate"},{"Contracts","ic_contract"},{"Lists","ic_list"},{"More","ic_menu"}};
+        for(int i=0;i<all.length;i++) bar.getMenu().add(0,i+1,i,all[i][0]).setIcon(getResources().getIdentifier(all[i][1],"drawable",activity.getPackageName()));
+        android.content.res.ColorStateList colors=new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{Md.ON_SURFACE,Md.ON_SURFACE_VARIANT});
+        bar.setItemIconTintList(colors); bar.setItemTextColor(colors); bar.setItemIconSize(dp(22)); bar.setItemActiveIndicatorColor(android.content.res.ColorStateList.valueOf(Md.PRIMARY_CONTAINER));
+        bar.setItemActiveIndicatorShapeAppearance(com.google.android.material.shape.ShapeAppearanceModel.builder().setAllCornerSizes(dp(Md.CORNER)).build()); bar.setItemActiveIndicatorHeight(dp(28)); bar.setItemActiveIndicatorWidth(dp(52));
+        bar.setItemPaddingTop(dp(8)); bar.setItemPaddingBottom(dp(8)); face(bar);
+        bar.setOnItemSelectedListener(chosen->{ Tab to=Tab.values()[chosen.getItemId()-1]; if(to!=tab || book!=null || list!=null || contracts.open!=null || clients.open!=null) { tab=to; shut(); refresh(); } return true; });
+        return bar;
+    }
+    /** The library would use the phone's own font. */
+    private static void face(View view) {
+        if(view instanceof TextView) ((TextView)view).setTypeface(Md.font(500));
+        if(view instanceof android.view.ViewGroup) for(int i=0;i<((android.view.ViewGroup)view).getChildCount();i++) face(((android.view.ViewGroup)view).getChildAt(i));
     }
 
     /** Two choices side by side, of which one is always on. */
@@ -652,22 +771,13 @@ final class CobitView extends LinearLayout {
         return text;
     }
 
-    /** The first two columns hold words, the others figures, which line up at the right. */
-    LinearLayout cells(String[] values,float[] widths,int color,int weight,float size) {
-        LinearLayout line=row();
-        for(int i=0;i<values.length;i++) {
-            TextView cell=label(values[i],size,color,weight); single(cell);
-            cell.setGravity((i<2?Gravity.LEFT:Gravity.RIGHT)|Gravity.CENTER_VERTICAL); cell.setPadding(dp(4),0,dp(4),0);
-            line.addView(cell,new LayoutParams(0,-1,widths[i]));
-        }
-        return line;
-    }
     TextView label(String value,float size,int color,int weight) {
         TextView text=new TextView(activity); text.setText(value); text.setTextSize(size); text.setTextColor(color); text.setTypeface(Md.font(weight));
         text.setGravity(Gravity.CENTER_VERTICAL); text.setIncludeFontPadding(false);
         return text;
     }
-    static void single(TextView text) { text.setMaxLines(1); text.setEllipsize(TextUtils.TruncateAt.END); }
+    /** Wrapped onto so many lines, and cut after that. */
+    static void most(TextView text,int lines) { text.setMaxLines(lines); text.setEllipsize(TextUtils.TruncateAt.END); }
     View rule() { MaterialDivider line=new MaterialDivider(activity); line.setDividerColor(Md.CONTAINER_HIGHEST); return line; }
     LinearLayout column() { LinearLayout view=new LinearLayout(activity); view.setOrientation(VERTICAL); return view; }
     LinearLayout row() { LinearLayout view=new LinearLayout(activity); view.setGravity(Gravity.CENTER_VERTICAL); return view; }

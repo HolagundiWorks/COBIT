@@ -20,6 +20,7 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -156,7 +157,9 @@ final class BillPdf {
     }
 
     /** The rates of a list, offered to a client under the contractor's terms. */
+    // Items without a rate are left out.
     private void quote(Cobit.ItemList list,Client client,Map<String,String> profile,byte[] logo,List<String> terms) {
+        List<Cobit.Item> items=new ArrayList<>(list.items); items.removeIf(item->item.rate==null);
         String name=profile.get("name");
         owner=name; running="Quotation"+(list.number.isEmpty()?"":" no. "+list.number)+(list.work.isEmpty()?"":"  ·  "+list.work);
         newPage();
@@ -166,7 +169,7 @@ final class BillPdf {
         section("Schedule of Rates",list.title());
         heading=()->row(new String[]{"Sl.","Description of work","Unit","Rate (₹)"},RATES,true,HEAD);
         heading.run();
-        for(int i=0;i<list.items.size();i++) { Cobit.Item item=list.items.get(i); row(new String[]{String.valueOf(i+1),item.name,item.unit,item.rate==null?"not set":Cobit.money(item.rate)},RATES,false,0); }
+        for(int i=0;i<items.size();i++) { Cobit.Item item=items.get(i); row(new String[]{String.valueOf(i+1),item.name,item.unit,item.rate==null?"not set":Cobit.money(item.rate)},RATES,false,0); }
         heading=()->{}; y+=8;
         text("Note: "+TAXES,9.5f,false,INK);
         if(!terms.isEmpty()) {

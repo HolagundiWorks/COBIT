@@ -2,9 +2,9 @@
 
 COBIT is an Android app that turns site measurements into estimates, quotations, contracts and bills, for contractors in India. The same work can be done in the browser of a PC on the same Wi-Fi.
 
-- **Item lists** hold items of work with a unit and a rate. "New version" copies a list under the next version number and leaves the earlier one as it was. **Quotation** exports the rates of a list as a PDF, with terms and conditions you can edit.
+- **Item lists** hold items of work with a unit and a rate. "New version" copies a list under the next version number and leaves the earlier one as it was. Seven trades come with a version 0, their usual items of work without rates: civil, electrician, plumber, painter, tile layer, carpenter and waterproofing. Choose yours under Contractor; make a new version to set your rates. The items are in `assets/items.txt`. **Quotation** exports the rates of a list as a PDF, with terms and conditions you can edit. Items without a rate are left out.
 - **Estimates** price the work before it starts. **Make bill** turns one into a bill, with its measurements or with the items and rates only. The estimate stays as it is.
-- **Bills** are Running Account Bills, Final Bills or First and Final Bills. Each item is measured in rows of nos × length × breadth × height, in feet and inches or metres; negative nos make a deduction. A bill keeps its own copy of the rates. An item with no rate, or whose measurements do not fit its unit, is marked and left out of the total. Bills do not deduct what earlier running bills have billed.
+- **Bills** are Running Account Bills, Final Bills or First and Final Bills. Each item is measured in rows of nos × length × breadth × height, in feet and inches or metres as chosen in the settings; negative nos make a deduction. A bill keeps its own copy of the rates. An item with no rate, or whose measurements do not fit its unit, is marked and left out of the total. Bills do not deduct what earlier running bills have billed.
 - **Clients** have a list of their own, with address and GSTIN. Choosing one puts those details on the document, and each client shows what was made for them.
 - **Contracts** come in five types: civil works, labour, item rate, with material, and unit rate. Each starts with materials and twenty terms usual in India, all of which can be edited, and is edited in four levels: client, rates, materials, terms. "New version" copies a contract and says which levels it changes; a finalised version stays as it was. One can be made from an estimate, with its quantities and discount. **The terms are a general draft and not legal advice. Have them checked by a lawyer before anyone signs.**
 - **Status**: every bill, estimate and contract is a Draft, Under processing or Finalised. A finalised one cannot be edited until its status is changed again, and a finalised bill keeps the client details it was billed with. The PDF says so while it is not final.
@@ -12,13 +12,16 @@ COBIT is an Android app that turns site measurements into estimates, quotations,
 - **Financial years** run from April to March. Bills and estimates are listed by year and numbered from 1 in each.
 - **Contractor** holds the business name, contact person, registration number, phone, email, address and logo, printed at the top of every PDF.
 - **Amounts exclude GST and all other taxes.** The bill is not a tax invoice, and says so.
-- **PC** serves the same screens to a browser at the address, and with the six-digit code, the phone shows. Nothing is installed on the PC and nothing leaves the network. The page is plain HTTP, so use it only on a Wi-Fi you trust. It switches itself off after two hours without use.
+- **Settings** choose metric or imperial for every bill and estimate that is not finalised, the terms of quotations, and the daily backup.
+- **Use on PC** serves the same screens to a browser at the address, and with the six-digit code, the phone shows. Nothing is installed on the PC and nothing leaves the network. The page is plain HTTP, so use it only on a Wi-Fi you trust. It switches itself off after two hours without use.
 
 PDFs go to Downloads/COBIT on the phone and can be shared with WhatsApp or another app.
 
 ## Backup
 
-**Backup**, on the Contractor page of the phone or the PC, saves the contractor's details, logo, terms, clients, bills, estimates, contracts and item lists as one JSON file. Restoring it replaces what is on the phone, of which a copy is saved in Downloads/COBIT first. The file is not encrypted. [ARLU](https://github.com/HolagundiWorks), The Architect's Launcher, also includes COBIT in its backups if both are signed with the same key.
+**Daily backup** is on from the start. On each day with changes it saves one file in Downloads/COBIT and keeps the last 30. **Connect**, beside Google Drive in the settings, also keeps one file, `COBIT backup.json`, up to date in a folder you choose there. It needs the Google Drive app, signed in, on the phone. COBIT is given that one file and sees nothing else in your Drive.
+
+**Backup**, in the settings of the phone or on the Contractor page of the PC, saves the contractor's details, logo, terms, clients, bills, estimates, contracts and item lists as one JSON file. Restoring it replaces what is on the phone, of which a copy is saved in Downloads/COBIT first. The files are not encrypted. [ARLU](https://github.com/HolagundiWorks), The Architect's Launcher, also includes COBIT in its backups if both are signed with the same key.
 
 ## Build on Windows
 
@@ -45,7 +48,7 @@ The first build makes a signing key, `signing.jks`, which is not committed. Keep
 
 ## Design
 
-The phone app uses Material components, the PC page the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. Both use the colours of Carbon's Gray 100 theme.
+The phone app is laid out for an upright screen. It uses Material components, the PC page the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. Both use the colours of Carbon's Gray 100 theme.
 
 ## Developer
 

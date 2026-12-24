@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="surface">#161616</color>
+    <color name="container">#262626</color>
     <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">#78A9FF</item>
         <item name="colorOnPrimary">#161616</item>
@@ -17,7 +19,9 @@
         <item name="colorError">#FA4D56</item>
         <item name="android:colorBackground">#161616</item>
         <item name="android:windowSplashScreenBackground">#161616</item>
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/container</item>
         <item name="shapeAppearanceCornerExtraSmall">@style/Corner</item>
         <item name="shapeAppearanceCornerSmall">@style/Corner</item>
         <item name="shapeAppearanceCornerMedium">@style/Corner</item>
