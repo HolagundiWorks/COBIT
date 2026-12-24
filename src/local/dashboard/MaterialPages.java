@@ -57,11 +57,11 @@ final class MaterialPages {
         Materials.Sheet sheet=open==null?null:store.sheet(open);
         if(sheet==null) { open=null; return false; }
         LinearLayout header=view.heading(sheet.work.isEmpty()?sheet.label():sheet.work,about(sheet),this::details);
-        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ if(sheet.lines.isEmpty()) Md.toast(view,"There are no materials in it yet"); else view.send(BillPdf.fileName(sheet),BillPdf.of(sheet,store)); }),new LayoutParams(view.dp(40),view.dp(40)));
+        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ if(sheet.lines.isEmpty()) Md.toast(view,"There are no materials in it yet"); else view.send(BillPdf.fileName(sheet),BillPdf.of(sheet,store)); }),new LayoutParams(view.dp(48),view.dp(48)));
         header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(sheet.label(),new String[]{"Edit details","Delete list"},this::details,
-            ()->Popup.confirm(view.activity,"Delete this material list?","It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteSheet(sheet.id); }))),new LayoutParams(view.dp(40),view.dp(40)));
-        LinearLayout strip=view.strip(); strip.addView(view.action("Add from a trade",Md.PRIMARY,()->trade(this::tick)),new LayoutParams(-2,view.dp(40)));
-        strip.addView(view.action("Add another",Md.PRIMARY,()->FormEditor.show(view.activity,"Material",new String[]{"Material","Unit","Specification"},new String[]{"","Nos",""},typed->{ if(!typed[0].isEmpty()) store.editSheet(sheet.id,s->{ Materials.Line line=new Materials.Line(CobitStore.id(),""); line.name=typed[0]; line.unit=typed[1].isEmpty()?"Nos":typed[1]; line.specs.put("",typed[2]); s.lines.add(line); }); })),new LayoutParams(-2,view.dp(40)));
+            ()->Popup.confirm(view.activity,"Delete this material list?","It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteSheet(sheet.id); }))),new LayoutParams(view.dp(48),view.dp(48)));
+        LinearLayout strip=view.strip(); strip.addView(view.action("Add from a trade",Md.PRIMARY,()->trade(this::tick)),new LayoutParams(-2,view.dp(48)));
+        strip.addView(view.action("Add another",Md.PRIMARY,()->FormEditor.show(view.activity,"Material",new String[]{"Material","Unit","Specification"},new String[]{"","Nos",""},typed->{ if(!typed[0].isEmpty()) store.editSheet(sheet.id,s->{ Materials.Line line=new Materials.Line(CobitStore.id(),""); line.name=typed[0]; line.unit=typed[1].isEmpty()?"Nos":typed[1]; line.specs.put("",typed[2]); s.lines.add(line); }); })),new LayoutParams(-2,view.dp(48)));
         LinearLayout body=view.column(); if(sheet.lines.isEmpty()) view.none(body,"Nothing in it yet");
         for(int i=0;i<sheet.lines.size();i++) {
             Materials.Line one=sheet.lines.get(i); if(i>0) body.addView(view.rule(),new LayoutParams(-1,view.dp(1))); String made=one.made();

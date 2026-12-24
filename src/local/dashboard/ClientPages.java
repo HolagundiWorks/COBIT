@@ -34,9 +34,9 @@ final class ClientPages {
         Client client=open==null?null:store.client(open);
         if(client==null) { open=null; return false; }
         LinearLayout header=view.heading(client.name(),reach(client),()->edit(client.id,null));
-        header.addView(view.action("Edit",Md.PRIMARY,()->edit(client.id,null)),new LayoutParams(-2,view.dp(40)));
+        header.addView(view.action("Edit",Md.PRIMARY,()->edit(client.id,null)),new LayoutParams(-2,view.dp(48)));
         header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(client.name(),new String[]{"Edit details","Delete client"},()->edit(client.id,null),
-            ()->Popup.confirm(view.activity,"Delete this client?","Their bills, estimates and contracts stay, with the name on them.","Keep","Delete",()->{ open=null; store.deleteClient(client.id); }))),new LayoutParams(view.dp(40),view.dp(40)));
+            ()->Popup.confirm(view.activity,"Delete this client?","Their bills, estimates and contracts stay, with the name on them.","Keep","Delete",()->{ open=null; store.deleteClient(client.id); }))),new LayoutParams(view.dp(48),view.dp(48)));
         LinearLayout body=view.column();
         for(Cobit.Book book:store.books()) if(book.clientId.equals(client.id)) {
             Cobit.Total total=Cobit.total(book);

@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 /** A letter keyboard in the calculator's style, for typing into the app's own fields without the phone's keyboard. */
 final class TextKeyboard extends LinearLayout {
-    private static final int WHITE=Md.ON_SURFACE, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER, ENTER=Md.PRIMARY_CONTAINER;
+    private final int WHITE=Md.ON_SURFACE, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER, ENTER=Md.action;
     /** How tall the keys stand, in dp, everywhere the keyboard appears. */
     static final int HEIGHT=212;
     private static final String[][] LETTERS={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},
@@ -85,7 +85,7 @@ final class TextKeyboard extends LinearLayout {
         edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         edit.setShowSoftInputOnFocus(false);
         edit.setText(value); edit.setSelection(edit.length()); edit.setHint(hint); edit.setSingleLine(true);
-        edit.setTextColor(WHITE); edit.setHintTextColor(Md.OUTLINE); edit.setTextSize(Type.TITLE);
+        edit.setTextColor(Md.ON_SURFACE); edit.setHintTextColor(Md.OUTLINE); edit.setTextSize(Type.TITLE);
         edit.setTypeface(Md.font(500));
         float density=context.getResources().getDisplayMetrics().density;
         edit.setPadding(Math.round(10*density),0,Math.round(10*density),0);
@@ -94,13 +94,8 @@ final class TextKeyboard extends LinearLayout {
         return edit;
     }
 
-    /** The same box as a keypad field: outlined in blue while being typed in. */
-    private static void frame(EditText edit,boolean focused) {
-        float density=edit.getResources().getDisplayMetrics().density;
-        GradientDrawable shape=new GradientDrawable(); shape.setColor(DIGIT); shape.setCornerRadius(Md.CORNER*density);
-        if(focused) shape.setStroke(Math.round(2*density),Md.PRIMARY);
-        edit.setBackground(shape);
-    }
+    /** Carbon's text field: a flat fill over a rule, outlined while it is typed in. */
+    private static void frame(EditText edit,boolean focused) { edit.setBackground(Md.input(edit.getContext(),focused,false)); }
 
     /** Offers a capital at the start of the text and of each sentence. Call when the field changes. */
     void follow() {
@@ -170,7 +165,7 @@ final class TextKeyboard extends LinearLayout {
         boolean letter=name.length()==1 && name.charAt(0)>='a' && name.charAt(0)<='z';
         boolean plain=letter || name.equals("space") || name.length()==1 && !name.equals("⇧") && !name.equals("⌫");
         int fill=name.equals(enterName)?ENTER:name.equals("⇧") && capital?Md.OUTLINE_VARIANT:plain?DIGIT:FUNCTION;
-        TextView key=Md.button(getContext(),fill,WHITE);
+        TextView key=Md.button(getContext(),fill,fill==ENTER?Md.onAction:WHITE);
         key.setText(letter?label(name):name);
         key.setTextSize(Type.TITLE);
         key.setTypeface(plain?regular:medium); key.setIncludeFontPadding(false);

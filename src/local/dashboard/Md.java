@@ -18,26 +18,31 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
 
-/** Material 3 roles filled with Carbon colours, Google Sans Flex, and rounded shapes. */
+/** Material's roles filled with the design tokens, IBM Plex, and square corners. */
 final class Md {
-    // Colour values are the Carbon design system's Gray 100 theme; the roles they fill are Material's.
-    static final int SURFACE=0xff161616, CONTAINER=0xff262626, CONTAINER_HIGH=0xff333333, CONTAINER_HIGHEST=0xff393939;
-    static final int ON_SURFACE=0xfff4f4f4, ON_SURFACE_VARIANT=0xffc6c6c6, OUTLINE=0xff8d8d8d, OUTLINE_VARIANT=0xff525252;
-    static final int PRIMARY=0xff78a9ff, ON_PRIMARY=0xff161616, PRIMARY_CONTAINER=0xff0043ce;
-    static final int SECONDARY_CONTAINER=0xff474747, ON_SECONDARY_CONTAINER=0xfff4f4f4;
-    static final int TERTIARY=0xff3ddbd9, TERTIARY_CONTAINER=0xff004144;
-    static final int ERROR=0xfffa4d56;
-    // Carbon's support colours, for alerts and status.
-    static final int SUCCESS=0xff42be65, WARNING=0xfff1c21b, CAUTION=0xffff832b;
+    /** Set by `use` before a screen is built. A view reads them when it is made, so keep none in a static constant. */
+    static boolean dark;
+    static int SURFACE, CONTAINER, CONTAINER_HIGH, CONTAINER_HIGHEST, ON_SURFACE, ON_SURFACE_VARIANT, OUTLINE, OUTLINE_VARIANT, BORDER_STRONG;
+    /** Links and what is chosen; the fill of a filled button and its text; the fill behind a chosen item. */
+    static int PRIMARY, action, onAction, PRIMARY_CONTAINER, FOCUS;
+    static int SECONDARY_CONTAINER, ON_SECONDARY_CONTAINER, TERTIARY, TERTIARY_CONTAINER;
+    /** For words. The icons of a warning take SUPPORT_WARNING, too light to read on white. */
+    static int ERROR, SUCCESS, WARNING, CAUTION, SUPPORT_WARNING, NOTICE;
+    static int PRESS;
+    static { use(Tokens.DARK); }
 
-    /** The fill of a filled button and the text on it. An app with a brand of its own may set others before it draws. */
-    static int action=PRIMARY, onAction=ON_PRIMARY;
+    static void use(Tokens on) {
+        dark=on.dark; SURFACE=on.background; CONTAINER=on.layer; CONTAINER_HIGH=on.field; CONTAINER_HIGHEST=on.field; ON_SURFACE=on.text; ON_SURFACE_VARIANT=on.textSecondary; OUTLINE=on.textSecondary;
+        OUTLINE_VARIANT=on.border; BORDER_STRONG=on.borderStrong; PRIMARY=on.link; action=on.action; onAction=on.textOnColor; PRIMARY_CONTAINER=on.highlight; FOCUS=on.focus;
+        SECONDARY_CONTAINER=on.raised; ON_SECONDARY_CONTAINER=on.text; TERTIARY=on.accent; TERTIARY_CONTAINER=on.accentFill;
+        ERROR=on.error; SUCCESS=on.successText; WARNING=on.warningText; CAUTION=on.cautionText; SUPPORT_WARNING=on.warning; NOTICE=on.noticeFill; PRESS=on.press;
+    }
 
     /** The one corner radius, in dp, for every component. */
-    static final int CORNER=4;
+    static final int CORNER=0;
 
     /** The one layout grid, in dp: screen edge, space between cards, space inside a card, and the top bar of a screen. */
-    static final int MARGIN=12, GAP=8, PAD=14, BAR=48;
+    static final int MARGIN=16, GAP=8, PAD=16, BAR=48;
 
     private Md() { }
 
@@ -47,14 +52,21 @@ final class Md {
     /** Call before any screen is built; the font is read from the app's assets. */
     static void init(Context context) { assets=context.getApplicationContext().getAssets(); }
 
-    /** Google Sans Flex at this weight. */
+    /** IBM Plex Sans at this weight. */
     static Typeface font(int weight) {
         Typeface font=FONTS.get(weight);
         if(font==null) {
-            font=new Typeface.Builder(assets,"GoogleSansFlex.ttf").setFontVariationSettings("'wght' "+weight)
+            font=new Typeface.Builder(assets,"IBMPlexSans.ttf").setFontVariationSettings("'wght' "+weight)
                 .setWeight(weight).build();
             FONTS.put(weight,font);
         }
+        return font;
+    }
+
+    /** IBM Plex Mono, for figures and results: every digit is as wide as the next. */
+    static Typeface mono(int weight) {
+        int key=weight>=600?-600:-400; Typeface font=FONTS.get(key);
+        if(font==null) { font=Typeface.createFromAsset(assets,key==-600?"IBMPlexMono-SemiBold.ttf":"IBMPlexMono-Regular.ttf"); FONTS.put(key,font); }
         return font;
     }
 
@@ -63,6 +75,13 @@ final class Md {
         GradientDrawable shape=new GradientDrawable(); shape.setColor(color);
         shape.setCornerRadius(CORNER*context.getResources().getDisplayMetrics().density);
         return shape;
+    }
+
+    /** Carbon's text field: a flat fill over a rule, outlined while it is typed in and red where it is wrong. */
+    static Drawable input(Context context,boolean focused,boolean wrong) {
+        int thin=Math.max(1,Math.round(context.getResources().getDisplayMetrics().density)); GradientDrawable fill=shape(context,CONTAINER_HIGH);
+        if(focused || wrong) { fill.setStroke(2*thin,wrong?ERROR:FOCUS); return fill; }
+        LayerDrawable whole=new LayerDrawable(new Drawable[]{shape(context,BORDER_STRONG),fill}); whole.setLayerInset(1,0,0,0,thin); return whole;
     }
 
     /** A flat Material button with no padding or minimum size of its own, so it fills the space it is given. */
@@ -75,7 +94,7 @@ final class Md {
         button.setCornerRadius(Math.round(CORNER*density));
         button.setStateListAnimator(null); button.setElevation(0);
         button.setBackgroundTintList(ColorStateList.valueOf(fill));
-        button.setRippleColor(ColorStateList.valueOf(0x55ffffff));
+        button.setRippleColor(ColorStateList.valueOf(PRESS));
         button.setTextColor(textColor);
         return button;
     }
@@ -94,8 +113,8 @@ final class Md {
         LayerDrawable thumb=new LayerDrawable(new Drawable[]{knob}); thumb.setLayerInset(0,edge,edge,edge,edge);
         toggle.setThumbDrawable(thumb);
         toggle.setTrackDrawable(track);
-        toggle.setThumbTintList(ColorStateList.valueOf(ON_SURFACE));
-        toggle.setTrackTintList(new ColorStateList(states,new int[]{PRIMARY,OUTLINE_VARIANT}));
+        toggle.setThumbTintList(ColorStateList.valueOf(Tokens.WHITE));
+        toggle.setTrackTintList(new ColorStateList(states,new int[]{Tokens.GREEN_50,BORDER_STRONG}));
         toggle.setSwitchMinWidth(Math.round(36*density));
     }
 
@@ -129,7 +148,6 @@ final class Md {
         bar.show();
     }
 
-
     /** A key with a small gap around it. The gap is inside the frame, so keys in neighbouring rows still line up. */
     static View framed(View key) {
         int gap=Math.round(2*key.getResources().getDisplayMetrics().density);
@@ -138,6 +156,4 @@ final class Md {
         frame.addView(key,size);
         return frame;
     }
-
-
 }

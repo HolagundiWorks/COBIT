@@ -19,10 +19,10 @@ import java.math.BigDecimal;
  * Tapping the description swaps in the app's own letter keyboard.
  */
 final class MeasureEditor {
-    private static final int BLACK=Md.SURFACE, WHITE=Md.ON_SURFACE, SECONDARY=Md.ON_SURFACE_VARIANT, MUTED=Md.OUTLINE;
-    private static final int PANEL=Md.CONTAINER, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER;
-    private static final int BLUE=Md.PRIMARY, CYAN=Md.PRIMARY, RED=Md.ERROR;
-    private static final int OPERATOR_TEXT=Md.PRIMARY, UNIT=Md.TERTIARY_CONTAINER, NEXT=Md.PRIMARY_CONTAINER;
+    private final int BLACK=Md.SURFACE, WHITE=Md.ON_SURFACE, SECONDARY=Md.ON_SURFACE_VARIANT, MUTED=Md.OUTLINE;
+    private final int PANEL=Md.CONTAINER, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER;
+    private final int BLUE=Md.PRIMARY, CYAN=Md.PRIMARY, RED=Md.ERROR;
+    private final int OPERATOR_TEXT=Md.ON_SURFACE, UNIT=Md.TERTIARY_CONTAINER, NEXT=Md.action;
     private static final String OPERATORS="÷×−+";
 
     /** What the person chose to do with the row. */
@@ -78,7 +78,7 @@ final class MeasureEditor {
     }
 
     /** A full-screen dialog, shared by every page of number keys. */
-    static Dialog screen(Activity activity) { return Popup.window(activity,BLACK); }
+    static Dialog screen(Activity activity) { return Popup.window(activity,Md.SURFACE); }
 
     /** The row is {description, nos, length, breadth, height}, lengths in metres. Returns the dialog so the caller can watch it close. */
     static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Result result) { return show(activity,number,imperial,adding,row,null,result); }
@@ -95,7 +95,7 @@ final class MeasureEditor {
         description.setEllipsize(android.text.TextUtils.TruncateAt.END);
         description.setPadding(dp(10),0,dp(10),0); description.setBackground(rounded(DIGIT));
         if(!bare) description.setOnClickListener(v->write(true)); else description.setBackground(null);
-        left.addView(description,new LinearLayout.LayoutParams(-1,dp(44)));
+        left.addView(description,new LinearLayout.LayoutParams(-1,dp(48)));
         describe(number);
         int shown=0;
         for(int i=0;i<4;i++) {
@@ -103,7 +103,7 @@ final class MeasureEditor {
             LinearLayout box=new LinearLayout(activity); box.setPadding(dp(10),0,dp(10),0);
             String unit=i==0?"":i==2 && work!=null && work.shape.steel(work.unit,work.name)?" (mm)":imperial?" (ft in)":" (m)";
             box.addView(label(names[i]+(fixed(i)?", fixed":unit),Type.BODY,SECONDARY,medium),new LinearLayout.LayoutParams(-2,-1));
-            values[i]=label("",Type.HEADLINE,WHITE,semibold); values[i].setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            values[i]=label("",Type.HEADLINE,WHITE,Md.mono(600)); values[i].setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             values[i].setMaxLines(1);
             values[i].setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             box.addView(values[i],new LinearLayout.LayoutParams(0,-1,1));
@@ -114,7 +114,7 @@ final class MeasureEditor {
         }
         // Each is as tall as with all four.
         if(shown<4) left.addView(new View(activity),new LinearLayout.LayoutParams(1,0,4-shown));
-        total=label("",Type.HEADLINE,CYAN,semibold); total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        total=label("",Type.HEADLINE,WHITE,Md.mono(600)); total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         total.setMaxLines(1); total.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         left.addView(total,new LinearLayout.LayoutParams(-1,dp(42)));
 
@@ -125,7 +125,7 @@ final class MeasureEditor {
         actions.addView(action("Save",BLUE,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(0,-1,1));
         // As wide as their words need.
         float[] shares=adding?new float[]{1,1.2f,1}:new float[]{1.25f,.8f,1.25f,.8f}; for(int i=0;i<actions.getChildCount();i++) ((LinearLayout.LayoutParams)actions.getChildAt(i).getLayoutParams()).weight=shares[i];
-        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(44)));
+        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(48)));
         screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
 
         LinearLayout keys=column();
@@ -235,9 +235,7 @@ final class MeasureEditor {
         for(int i=0;i<4;i++) {
             values[i].setText(worked(i));
             values[i].setTextColor(WHITE);
-            GradientDrawable shape=rounded(DIGIT);
-            if(i==field) shape.setStroke(dp(2),BLUE);
-            boxes[i].setBackground(shape);
+            boxes[i].setBackground(Md.input(activity,i==field,false));
             boxes[i].setSelected(i==field);
         }
         if(!bare) describe(0);
@@ -282,7 +280,7 @@ final class MeasureEditor {
         boolean unit=name.equals("ft") || name.equals("in"),number=name.matches("[0-9.]");
         String face=name.equals("ft")?"′ ft":name.equals("in")?"″ in":name;
         int color=name.equals("Next")?NEXT:unit?UNIT:number?DIGIT:FUNCTION;
-        TextView key=Md.button(activity,color,OPERATORS.contains(name)?OPERATOR_TEXT:name.equals("C")?RED:WHITE);
+        TextView key=Md.button(activity,color,name.equals("Next")?Md.onAction:OPERATORS.contains(name)?OPERATOR_TEXT:WHITE);
         key.setText(face); key.setTextSize(Type.HEADLINE); key.setTypeface(number?regular:medium); key.setIncludeFontPadding(false);
         key.setContentDescription(name.equals("ft")?"Feet":name.equals("in")?"Inches":name.equals("⌫")?"Delete":name.equals("C")?"Clear":name);
         if(unit && !imperial) key.setAlpha(.35f);

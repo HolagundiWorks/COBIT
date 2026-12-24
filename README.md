@@ -74,7 +74,7 @@ The first build makes a signing key, `signing.jks`, which is not committed. Keep
 
 ## Design
 
-The phone app is laid out for an upright screen. It uses Material components, the PC page the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. Both use the colours of Carbon's Gray 100 theme.
+The phone app is laid out for an upright screen. It uses Material components, the PC page the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. Both follow the AORMS Universal Design Standard, in a light and a dark theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
 
 ## Licence
 
@@ -86,7 +86,7 @@ Developed by [HolagundiWorks](https://github.com/HolagundiWorks).
 
 ## Third-party assets
 
-- [Google Sans Flex](assets/GoogleSansFlex-LICENSE.txt) and [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt), SIL Open Font License
+- [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt) and [IBM Plex Mono](assets/IBMPlexMono-LICENSE.txt), SIL Open Font License
 - [Material Symbols](assets/MaterialSymbols-LICENSE.md) and [Carbon icons](assets/Carbon-Icons-LICENSE.txt), Apache 2.0
 - The libraries in `libs.txt`, mostly Apache 2.0
 - The calculation rules in `ArchiCalc.java` are ported from [Archi-Calc](https://github.com/HolagundiWorks/Archi-Calc), Apache 2.0

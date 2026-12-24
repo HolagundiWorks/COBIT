@@ -53,12 +53,12 @@ final class ContractPages {
             String[] names=new String[versions.size()]; Runnable[] actions=new Runnable[names.length];
             for(int i=0;i<names.length;i++) { Contract one=versions.get(i); names[i]="Version "+one.version+"  ·  "+Cobit.status(one.status)[1]; actions[i]=()->{ open=one.id; view.refresh(); }; }
             view.menu("Versions",names,actions);
-        }),new LayoutParams(-2,view.dp(40)));
-        strip.addView(view.action("New version",Md.PRIMARY,()->next(contract)),new LayoutParams(-2,view.dp(40))); strip.addView(new View(view.activity),new LayoutParams(0,1,1));
+        }),new LayoutParams(-2,view.dp(48)));
+        strip.addView(view.action("New version",Md.PRIMARY,()->next(contract)),new LayoutParams(-2,view.dp(48))); strip.addView(new View(view.activity),new LayoutParams(0,1,1));
         view.stamp(strip,contract.status,()->view.status(to->store.setContractStatus(contract.id,to)));
-        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ Contract now=store.contract(contract.id); if(now!=null) view.send(BillPdf.fileName(now),BillPdf.of(now,store)); }),new LayoutParams(view.dp(40),view.dp(40)));
+        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ Contract now=store.contract(contract.id); if(now!=null) view.send(BillPdf.fileName(now),BillPdf.of(now,store)); }),new LayoutParams(view.dp(48),view.dp(48)));
         header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(contract.title(),new String[]{"Send rate list to the site","Make a material list","Edit client","Edit work","Delete this version"},()->rateList(contract.id),()->view.materials().make(contract),()->locked(contract,this::client),()->locked(contract,this::work),
-            ()->Popup.confirm(view.activity,"Delete "+contract.label()+"?","Other versions stay. It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteContract(contract.id); }))),new LayoutParams(view.dp(40),view.dp(40)));
+            ()->Popup.confirm(view.activity,"Delete "+contract.label()+"?","Other versions stay. It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteContract(contract.id); }))),new LayoutParams(view.dp(48),view.dp(48)));
 
         String[] names=new String[Contract.LEVELS.length]; for(int i=0;i<names.length;i++) names[i]=(i+1)+"  "+Contract.LEVELS[i];
         view.strip().addView(view.choice(names,level,at->{ level=at; view.refresh(); }),new LayoutParams(-2,-1));
@@ -158,7 +158,7 @@ final class ContractPages {
             LinearLayout row=view.item(String.valueOf(i+1),one.name,one.grade,"","",Md.PRIMARY,true); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(view.dp(10),view.dp(8),view.dp(4),view.dp(8));
             view.pressed(row,()->locked(contract,()->material(one)));
             TextView by=view.action(one.by(),Md.PRIMARY,()->locked(contract,()->edit(c->{ for(Contract.Material now:c.materials) if(now.id.equals(one.id)) now.byClient=!now.byClient; }))); by.setContentDescription("Supplied by "+one.by()+". Change");
-            row.addView(by,new LayoutParams(-2,view.dp(40))); body.addView(row,new LayoutParams(-1,-2));
+            row.addView(by,new LayoutParams(-2,view.dp(48))); body.addView(row,new LayoutParams(-1,-2));
         }
     }
     private void material(Contract.Material one) {

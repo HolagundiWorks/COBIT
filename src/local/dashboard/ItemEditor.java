@@ -86,7 +86,7 @@ final class ItemEditor {
         // As wide as their words need.
         float[] shares=adding?new float[]{1,1.2f,1}:new float[]{1.25f,.8f,1.25f,.8f}; for(int i=0;i<actions.getChildCount();i++) ((LinearLayout.LayoutParams)actions.getChildAt(i).getLayoutParams()).weight=shares[i];
         left.addView(new android.view.View(activity),new LinearLayout.LayoutParams(1,0,1));
-        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(44)));
+        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(48)));
         screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout keys=column();
         for(String[] row:new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0",".","⌫"}}) {
@@ -113,7 +113,7 @@ final class ItemEditor {
     /** What is measured for this item, and which sizes are the same every time. */
     private void sizes() {
         boolean imperial=CobitStore.of(activity).imperial(); LinearLayout body=column(); Dialog[] open={null}; String[] names=item.shape.names(item.unit,item.name); int[] forms=Shape.choices(item.unit); boolean any=false; for(String one:names) any|=one!=null;
-        java.util.function.BiConsumer<String,Runnable> add=(text,run)->{ TextView one=action(text,Md.ON_SURFACE,()->{ open[0].dismiss(); run.run(); show(); }); one.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); one.setPadding(dp(4),0,dp(4),0); body.addView(one,new LinearLayout.LayoutParams(-1,dp(46))); };
+        java.util.function.BiConsumer<String,Runnable> add=(text,run)->{ TextView one=action(text,Md.ON_SURFACE,()->{ open[0].dismiss(); run.run(); show(); }); one.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); one.setPadding(dp(4),0,dp(4),0); body.addView(one,new LinearLayout.LayoutParams(-1,dp(48))); };
         if(forms.length>1) for(int form:forms) { String[] one=Shape.FORMS[form]; add.accept((item.shape.form.equals(one[0])?"✓  ":"")+one[1],()->{ if(!item.shape.form.equals(one[0])) { item.shape.form=one[0]; java.util.Arrays.fill(item.shape.fixed,""); } }); }
         if(any) add.accept(item.shape.anyFixed()?"Change the fixed sizes":"Fix a size, such as a thickness",()->{
             Shape free=item.shape.copy(); java.util.Arrays.fill(free.fixed,""); String[] cells={"","",item.shape.fixed[0],item.shape.fixed[1],item.shape.fixed[2]};

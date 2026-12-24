@@ -39,7 +39,7 @@ final class DiscountEditor {
         actions.addView(action("No discount",Md.ON_SURFACE_VARIANT,()->{ dialog.dismiss(); save.accept(""); }),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Close",Md.ON_SURFACE_VARIANT,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save",Md.PRIMARY,()->{ dialog.dismiss(); save.accept(typed); }),new LinearLayout.LayoutParams(0,-1,1));
-        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(44)));
+        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(48)));
         screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout keys=column();
         for(String[] row:new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0",".","⌫"}}) {

@@ -11,17 +11,18 @@ public final class CobitActivity extends AppCompatActivity {
     private CobitView cobit;
 
     @Override protected void onCreate(Bundle state) {
-        // Carbon's primary button, the same as on the PC's page.
-        Md.action=0xff0f62fe; Md.onAction=0xffffffff;
-        super.onCreate(state);
-        Md.init(this); cobit=new CobitView(this);
+        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); getWindow().setStatusBarColor(Md.SURFACE); getWindow().setNavigationBarColor(Md.CONTAINER);
+        cobit=new CobitView(this);
         LinearLayout screen=new LinearLayout(this); screen.setOrientation(LinearLayout.VERTICAL); screen.setBackgroundColor(Md.SURFACE);
         screen.addView(cobit,new LinearLayout.LayoutParams(-1,0,1)); screen.addView(cobit.navigation(),new LinearLayout.LayoutParams(-1,Math.round(64*getResources().getDisplayMetrics().density)));
         setContentView(screen);
         if(Vault.lost(this)) screen.post(()->Popup.show(this,"This phone has lost its key",Popup.text(this,"Bills, clients and item lists are kept encrypted, and the phone no longer has the key to them, as can happen when its security is reset. Restore them from the last backup in Downloads/COBIT, under More, Settings.",Type.TITLE,Md.ON_SURFACE),600,Popup.close("Close")));
         // Not again when Android brings the screen back.
-        if(state==null) opened(getIntent());
+        if(state==null) opened(getIntent()); else cobit.resume(state.getString("place",""));
     }
+    @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); Look.follow(this); }
+    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); Look.follow(this); }
+    @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); state.putString("place",cobit.kept()); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); opened(intent); }
     /** A file that another app opened with COBIT or shared to it. */
     private void opened(Intent intent) {

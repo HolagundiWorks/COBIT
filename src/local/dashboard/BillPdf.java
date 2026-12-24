@@ -28,9 +28,9 @@ import java.util.function.Consumer;
 
 /** A4 PDFs: a bill or an estimate, with the amounts first and then the measurements they come from, and the rates of a list as a quotation. */
 final class BillPdf {
-    private static final int WIDTH=595, HEIGHT=842, MARGIN=40, FOOT=52, SIGNATURES=188, INNER=WIDTH-2*MARGIN, INK=0xff161616, GREY=0xff6f6f6f, BLUE=CobitBrand.PRINTED;
+    private static final int WIDTH=595, HEIGHT=842, MARGIN=40, FOOT=52, SIGNATURES=188, INNER=WIDTH-2*MARGIN, INK=Tokens.GRAY_100, GREY=Tokens.GRAY_60, BLUE=CobitBrand.PRINTED;
     /** Carbon's light theme: the fill of a panel, of a table's heading and of the total. */
-    private static final int PANEL=0xfff4f4f4, HEAD=0xffe0e0e0, TOTAL=0xffedf5ff, /** What a correction copy changes. */ MARKED=0xfffcf4d6, CORNER=3;
+    private static final int PANEL=Tokens.GRAY_10, HEAD=Tokens.GRAY_20, TOTAL=Tokens.BLUE_10, /** What a correction copy changes. */ MARKED=Tokens.YELLOW_10, CORNER=3;
     private static final float[] BILL={.5f,4.6f,1.4f,.9f,1.6f,2}, MEASURES={.5f,3.1f,.8f,1.3f,1.3f,1.6f,1.4f,.9f},
         /** The same table where an item's name runs across the empty columns. */ ITEM={.5f,8.1f,1.4f,.9f}, RATES={.5f,6.6f,1.4f,2}, MATERIALS={.5f,3.6f,4.4f,1.6f}, NEEDED={.5f,5,3.2f,1.4f,1};
     private static final String TAXES="GST and other applicable taxes are not included.";
@@ -121,7 +121,7 @@ final class BillPdf {
         fill(TOTAL,MARGIN,y,INNER,30);
         StaticLayout words=layout((total.less.signum()!=0?"Net amount":estimate?"Estimated amount":"Total amount")+", excluding taxes",paint(10.5f,true,INK),INNER/2,false),amount=layout("₹ "+Cobit.money(total.amount),paint(14,true,INK),INNER/2-12,true);
         at(words,MARGIN+10,y+(30-words.getHeight())/2f); at(amount,MARGIN+INNER/2f+2,y+(30-amount.getHeight())/2f); y+=38;
-        if(total.open>0) text(total.open+(total.open==1?" item is":" items are")+" not in this total: a rate or a measurement is missing or does not fit.",9.5f,true,0xffda1e28);
+        if(total.open>0) text(total.open+(total.open==1?" item is":" items are")+" not in this total: a rate or a measurement is missing or does not fit.",9.5f,true,Tokens.RED_60);
         text("Note: This "+(estimate?"estimate":"bill")+" is prepared at the "+(estimate?"rates listed. ":"agreed rates. ")+TAXES+(estimate?" This is not a bill.":" This is not a tax invoice."),9.5f,false,INK);
         sign(name,person);
 
@@ -262,7 +262,7 @@ final class BillPdf {
         for(int i=0;i<4;i++) {
             float x=MARGIN+(i%2)*(INNER/2f+20),down=top+(i/2)*76;
             StaticLayout head=layout(parties[i][0],paint(9.5f,true,INK),half,false); at(head,x,down); if(!parties[i][1].isEmpty()) at(layout(parties[i][1],paint(9,false,GREY),half,false),x,down+head.getHeight()+1);
-            Paint rule=new Paint(); rule.setColor(0xff8d8d8d); rule.setStrokeWidth(.6f); canvas.drawLine(x,down+54,x+half,down+54,rule); at(layout(parties[i][2],paint(8,false,GREY),half,false),x,down+56);
+            Paint rule=new Paint(); rule.setColor(Tokens.GRAY_50); rule.setStrokeWidth(.6f); canvas.drawLine(x,down+54,x+half,down+54,rule); at(layout(parties[i][2],paint(8,false,GREY),half,false),x,down+56);
         }
         document.finishPage(page);
     }
@@ -284,7 +284,7 @@ final class BillPdf {
         float down=Math.max(top,top+(below-top-tall)/2);
         for(StaticLayout line:words) { at(line,left,down); down+=line.getHeight()+2; }
         y=Math.max(below,down);
-        if(logo!=null || !words.isEmpty()) { y+=10; line(0xffc6c6c6); y+=14; }
+        if(logo!=null || !words.isEmpty()) { y+=10; line(Tokens.GRAY_30); y+=14; }
     }
 
     /** The note stands at the right: that it is not final yet. */
@@ -343,7 +343,7 @@ final class BillPdf {
             x+=wide;
         }
         y+=tall;
-        if(fill==0) line(0xffe0e0e0);
+        if(fill==0) line(Tokens.GRAY_20);
     }
 
     private void line(int color) {
@@ -373,9 +373,9 @@ final class BillPdf {
             if(!plain) canvas.drawText(TextUtils.ellipsize(owner,strong,most,TextUtils.TruncateAt.END).toString(),MARGIN,down,strong);
             String title=TextUtils.ellipsize(running,small,INNER-most-16,TextUtils.TruncateAt.END).toString();
             canvas.drawText(title,WIDTH-MARGIN-small.measureText(title),down,small);
-            y=down+8; line(0xffc6c6c6); y+=16;
+            y=down+8; line(Tokens.GRAY_30); y+=16;
         }
-        float foot=HEIGHT-24,keep=y; y=foot-18; line(0xffe0e0e0); y=keep;
+        float foot=HEIGHT-24,keep=y; y=foot-18; line(Tokens.GRAY_20); y=keep;
         CobitBrand.LOGO.draw(canvas,MARGIN,foot,13,INK,BLUE);
         canvas.drawText("Contractor Billing Tool",MARGIN+CobitBrand.LOGO.width(13)+8,foot,small);
         String at="Page "+number+" of "+Math.max(pages,number);

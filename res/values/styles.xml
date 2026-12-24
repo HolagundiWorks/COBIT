@@ -1,27 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="surface">#161616</color>
-    <color name="container">#262626</color>
-    <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">#78A9FF</item>
-        <item name="colorOnPrimary">#161616</item>
-        <item name="colorPrimaryContainer">#0043CE</item>
-        <item name="colorSecondaryContainer">#474747</item>
-        <item name="colorOnSecondaryContainer">#F4F4F4</item>
-        <item name="colorSurface">#161616</item>
-        <item name="colorOnSurface">#F4F4F4</item>
-        <item name="colorOnSurfaceVariant">#C6C6C6</item>
-        <item name="colorSurfaceContainer">#262626</item>
-        <item name="colorSurfaceContainerHigh">#333333</item>
-        <item name="colorSurfaceContainerHighest">#393939</item>
-        <item name="colorOutline">#8D8D8D</item>
-        <item name="colorOutlineVariant">#525252</item>
-        <item name="colorError">#FA4D56</item>
-        <item name="android:colorBackground">#161616</item>
-        <item name="android:windowSplashScreenBackground">#161616</item>
-        <item name="android:windowBackground">@color/surface</item>
-        <item name="android:statusBarColor">@color/surface</item>
-        <item name="android:navigationBarColor">@color/container</item>
+    <!-- The colours are in colors.xml, light in values and dark in values-night, and are those of Tokens.java. -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/link</item>
+        <item name="colorOnPrimary">@color/background</item>
+        <item name="colorPrimaryContainer">@color/highlight</item>
+        <item name="colorOnPrimaryContainer">@color/text</item>
+        <item name="colorSecondaryContainer">@color/raised</item>
+        <item name="colorOnSecondaryContainer">@color/text</item>
+        <item name="colorSurface">@color/background</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceContainer">@color/layer</item>
+        <item name="colorSurfaceContainerHigh">@color/layer</item>
+        <item name="colorSurfaceContainerHighest">@color/field</item>
+        <item name="colorOutline">@color/border_strong</item>
+        <item name="colorOutlineVariant">@color/border</item>
+        <item name="colorError">@color/error</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:windowSplashScreenBackground">@color/background</item>
+        <item name="android:windowBackground">@color/background</item>
         <item name="shapeAppearanceCornerExtraSmall">@style/Corner</item>
         <item name="shapeAppearanceCornerSmall">@style/Corner</item>
         <item name="shapeAppearanceCornerMedium">@style/Corner</item>
@@ -30,6 +28,6 @@
     </style>
     <style name="Corner">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">4dp</item>
+        <item name="cornerSize">0dp</item>
     </style>
 </resources>

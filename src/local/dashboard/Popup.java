@@ -36,9 +36,9 @@ final class Popup {
     /** A centred panel `width` dp wide, or as wide as the screen allows, over a dimmed page. */
     static Dialog show(Activity activity,String title,View body,int width,Action... actions) {
         DisplayMetrics screen=activity.getResources().getDisplayMetrics();
-        Dialog dialog=window(activity,0x99000000);
+        Dialog dialog=window(activity,Tokens.OVERLAY);
         LinearLayout panel=new LinearLayout(activity); panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Md.shape(activity,Md.CONTAINER_HIGH));
+        panel.setBackground(Md.shape(activity,Md.CONTAINER));
         panel.setPadding(dp(activity,20),dp(activity,20),dp(activity,20),dp(activity,12));
         panel.setClickable(true);
         TextView heading=text(activity,title,Type.HEADLINE,Md.ON_SURFACE); heading.setMaxLines(3); heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -117,11 +117,34 @@ final class Popup {
         button.setBackgroundTintList(ColorStateList.valueOf(style==FILLED?Md.action:style==TONAL?Md.SECONDARY_CONTAINER:0));
     }
 
+    /** Carbon's content switcher: one of a few views of the same thing. */
+    static LinearLayout switcher(Activity activity,String[] names,int chosen,java.util.function.IntConsumer choose) {
+        LinearLayout row=new LinearLayout(activity); int edge=Math.max(1,dp(activity,1)); android.graphics.drawable.GradientDrawable frame=Md.shape(activity,0); frame.setStroke(edge,Md.ON_SURFACE); row.setBackground(frame); row.setPadding(edge,edge,edge,edge);
+        for(int i=0;i<names.length;i++) { int one=i; boolean on=i==chosen; MaterialButton button=Md.button(activity,on?Md.ON_SURFACE:0,on?Md.SURFACE:Md.ON_SURFACE); button.setText(names[i]); button.setTextSize(Type.BODY); button.setTypeface(Md.font(on?600:400)); button.setMaxLines(1); button.setSelected(on); button.setContentDescription(names[i]+(on?", chosen":"")); if(!on) button.setOnClickListener(v->choose.accept(one)); row.addView(button,new LinearLayout.LayoutParams(0,-1,1)); }
+        return row;
+    }
+    /** One button of a toggle group, looking like the content switcher: the chosen one is filled. */
+    static void choice(MaterialButton button) {
+        int[][] states={{android.R.attr.state_checked},{}};
+        button.setBackgroundTintList(new ColorStateList(states,new int[]{Md.ON_SURFACE,0})); button.setTextColor(new ColorStateList(states,new int[]{Md.SURFACE,Md.ON_SURFACE})); button.setStrokeColor(ColorStateList.valueOf(Md.ON_SURFACE));
+    }
+    /** System, light or dark, over the switches of a settings page. `chosen` runs first, to close the page: the screen is built again once nothing is open over it. */
+    static LinearLayout theme(Activity activity,Runnable chosen) { return switcher(activity,Look.NAMES,Look.chosen(activity),at->{ chosen.run(); Look.choose(activity,at); }); }
+    /** An icon that acts by itself, with a name for those who cannot see it and for a long press. */
+    static MaterialButton icon(Activity activity,String icon,String name,Runnable click) {
+        MaterialButton button=button(activity,"",PLAIN,click); button.setPadding(0,0,0,0); button.setContentDescription(name); button.setTooltipText(name); button.setIcon(activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName())));
+        button.setIconTint(ColorStateList.valueOf(Md.ON_SURFACE)); button.setIconSize(dp(activity,20)); button.setIconPadding(0); button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START); return button;
+    }
+    static android.graphics.drawable.Drawable drawable(Activity activity,String icon,int size,int color) {
+        android.graphics.drawable.Drawable made=activity.getDrawable(activity.getResources().getIdentifier(icon,"drawable",activity.getPackageName())).mutate(); made.setTint(color); made.setBounds(0,0,dp(activity,size),dp(activity,size)); return made;
+    }
+
     /** One that fills the screen between the bars of the phone, which take its colour. */
     static Dialog window(Activity activity,int background) {
-        Dialog dialog=new Dialog(activity,android.R.style.Theme_Material_NoActionBar); android.view.Window window=dialog.getWindow();
+        Dialog dialog=new Dialog(activity,Md.dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar); android.view.Window window=dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(background));
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS); window.setStatusBarColor(0); window.setNavigationBarColor(0);
+        if(!Md.dark && background!=Tokens.OVERLAY) window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         return dialog;
     }
