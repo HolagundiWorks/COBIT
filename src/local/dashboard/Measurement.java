@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  */
 final class Measurement {
     private static final MathContext MATH=MathContext.DECIMAL128;
-    private static final BigDecimal FOOT=new BigDecimal("0.3048"), TWELVE=BigDecimal.valueOf(12);
+    private static final BigDecimal FOOT=new BigDecimal("0.3048"), TWELVE=BigDecimal.valueOf(12), /** Below this a length is a thickness, shown in millimetres when centimetres do not do. */ THIN=new BigDecimal("0.3");
     // 10'  10' 6  10'6"  10 6 1/2  (feet, then whole inches and/or a fraction)
     private static final Pattern FEET=Pattern.compile("(\\d+(?:\\.\\d+)?)(?:\\s*'\\s*-?\\s*|\\s+)(?:(\\d+(?:\\.\\d+)?)(?![\\d./]))?\\s*(?:(\\d+)/(\\d+))?\\s*\"?");
     private static final Pattern INCHES=Pattern.compile("(?:(\\d+(?:\\.\\d+)?)(?![\\d./]))?\\s*(?:(\\d+)/(\\d+))?\\s*\"");
@@ -38,10 +38,16 @@ final class Measurement {
     static BigDecimal length(String text,boolean imperial) {
         String value=text.replace('\u2032','\'').replace('\u2019','\'').replace('\u2033','"').replace('\u201d','"').replace(",","").trim();
         if(value.isEmpty()) return null;
-        if(!imperial) return ArchiCalc.evaluate(value);
+        if(!imperial) {
+            if(value.matches("(?i).*\\d\\s*mm")) return ArchiCalc.evaluate(value.replaceAll("(?i)\\s*mm$","")).movePointLeft(3);
+            // To the centimetre, and thicknesses to the millimetre.
+            BigDecimal metres=ArchiCalc.evaluate(value); return metres.abs().compareTo(THIN)<0?metres.setScale(3,RoundingMode.HALF_UP):metres.setScale(2,RoundingMode.HALF_UP);
+        }
         // With no foot or inch mark it is plain arithmetic in feet.
         if(value.indexOf('\'')<0 && value.indexOf('"')<0 && !value.matches("\\d+(\\.\\d+)?\\s+[\\d ./]+"))
             return ArchiCalc.evaluate(value).multiply(FOOT,MATH);
+        // Feet and inches inside a calculation: each length becomes its feet, and the rest is arithmetic.
+        if(value.matches("(?s).*[()×÷].*")) return ArchiCalc.evaluate(marked(value)).multiply(FOOT,MATH);
         BigDecimal sum=BigDecimal.ZERO;
         for(String term:value.split("(?=[+\u2212])")) {
             term=term.trim();
@@ -50,6 +56,30 @@ final class Measurement {
             sum=minus?sum.subtract(one(term),MATH):sum.add(one(term),MATH);
         }
         return sum;
+    }
+
+    private static final Pattern MARKED=Pattern.compile("(?:(\\d+(?:\\.\\d+)?)'\\s*)?(?:(\\d+(?:\\.\\d+)?)(?![\\d./]))?\\s*(?:(\\d+)/(\\d+))?\\s*(\"?)");
+    /** 2×10'6" as 2×((10×12+6)÷12). */
+    private static String marked(String value) {
+        StringBuilder text=new StringBuilder();
+        for(int at=0;at<value.length();) {
+            Matcher one=MARKED.matcher(value).region(at,value.length());
+            if(Character.isDigit(value.charAt(at)) && one.lookingAt() && (one.group(1)!=null || !one.group(5).isEmpty())) {
+                text.append("((").append(one.group(1)==null?"0":one.group(1)).append("×12+").append(one.group(2)==null?"0":one.group(2));
+                if(one.group(3)!=null) text.append('+').append(one.group(3)).append('÷').append(one.group(4));
+                text.append(")÷12)"); at=one.end();
+            } else if(Character.isDigit(value.charAt(at))) { int end=at; while(end<value.length() && (Character.isDigit(value.charAt(end)) || value.charAt(end)=='.')) end++; text.append(value,at,end); at=end; }
+            else text.append(value.charAt(at++));
+        }
+        return text.toString();
+    }
+
+    /** Whether this is worked out rather than read, such as 2+3+(4×3)−6. */
+    static boolean sum(String typed) { return typed.trim().matches("(?s).+[+−×÷()].*|\\(.*"); }
+    /** The description with the calculation behind this size noted at its end, in place of the one noted before; without one if the size was simply typed. */
+    static String noted(String words,String size,String typed) {
+        String plain=words.replaceAll("\\s*\\["+Pattern.quote(size)+" = [^\\]]*\\]","").trim(); if(!sum(typed)) return plain;
+        String all=(plain+" ["+size+" = "+typed.trim()+"]").trim(); return all.length()>300?plain:all;
     }
 
     /** A single feet-and-inches length, or a plain number of feet, in metres. */
@@ -69,12 +99,15 @@ final class Measurement {
         return value;
     }
 
-    /** A stored length written in the note's unit: metres to the millimetre, or feet and inches. */
+    /** A stored length written in the note's unit: metres to two decimals, a thickness such as 115 mm, or feet and inches. */
     static String format(BigDecimal metres,boolean imperial) {
         if(metres==null) return "";
         if(imperial) return ArchiCalc.feetAndInches(metres.divide(FOOT,MATH));
-        return metres.setScale(3,RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+        BigDecimal fine=metres.setScale(3,RoundingMode.HALF_UP);
+        if(fine.abs().compareTo(THIN)<0 && fine.stripTrailingZeros().scale()>2) return millimetres(metres);
+        return metres.setScale(2,RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
     }
+    static String millimetres(BigDecimal metres) { return metres.movePointRight(3).setScale(0,RoundingMode.HALF_UP).toPlainString()+" mm"; }
 
     /**
      * Nos times whichever of length, breadth and height are given. None is a plain count, one a running length, two an

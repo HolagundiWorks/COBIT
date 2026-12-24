@@ -37,7 +37,7 @@ public final class CobitService extends Service {
         NotificationManager notices=getSystemService(NotificationManager.class);
         notices.createNotificationChannel(new NotificationChannel("pc","Use on PC",NotificationManager.IMPORTANCE_LOW));
         PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,CobitActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),PendingIntent.FLAG_IMMUTABLE);
-        startForeground(1,new Notification.Builder(this,"pc").setSmallIcon(getResources().getIdentifier("ic_receipt","drawable",getPackageName()))
+        startForeground(1,new Notification.Builder(this,"pc").setSmallIcon(getResources().getIdentifier("ic_cobit","drawable",getPackageName()))
             .setContentTitle("COBIT is open to your PC").setContentText("Tap to see the address or to stop").setContentIntent(open).build());
         if(web!=null) return START_NOT_STICKY;
         Md.init(this);

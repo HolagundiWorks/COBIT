@@ -15,22 +15,39 @@ final class Cobit {
     /** A unit of measure: how many dimensions it takes, its size in metres, and the decimals it is billed to. */
     static final class Unit {
         final String name; final int dimensions,decimals; final BigDecimal size;
-        private Unit(String name,int dimensions,String size,int decimals) { this.name=name; this.dimensions=dimensions; this.size=new BigDecimal(size); this.decimals=decimals; }
+        /** Weighed by length and bar dia, which counts twice. */ final boolean steel;
+        /** What each length is rounded up to for billing, in metres; null for as measured. */ final BigDecimal round; private final Shape shape;
+        private Unit(String name,int dimensions,String size,int decimals) { this.name=name; this.dimensions=dimensions; this.size=new BigDecimal(size); this.decimals=decimals; steel=false; round=null; shape=null; }
+        private Unit(Unit of,Item item) {
+            name=of.name; shape=item.shape; steel=shape.steel(name,item.name); dimensions=steel?2:of.dimensions; size=steel?new BigDecimal(name.equals("MT")?"0.162":"0.000162"):of.size;
+            // Until 2.0 these three were billed to three decimals, and what was finalised then stays so.
+            decimals=item.exact && (name.equals("cu m") || name.equals("MT") || name.equals("brass"))?3:of.decimals;
+            round=item.round>0 && !item.metric && !steel?new BigDecimal(item.round).multiply(new BigDecimal("0.0254")):null;
+        }
+        /** A length as it is billed. One that is fixed, or under a foot, is a thickness and stays. */
+        BigDecimal billed(int side,BigDecimal length) {
+            if(round==null || !shape.fixed[side].isEmpty() || length.abs().compareTo(new BigDecimal("0.3047"))<0) return length;
+            return length.divide(round,9,RoundingMode.HALF_UP).setScale(0,RoundingMode.UP).multiply(round);
+        }
     }
+    /** What lengths can be rounded up to for billing, in inches. */
+    static final int[] ROUNDS={0,3,6,9,12};
     static final Map<String,Unit> UNITS=new LinkedHashMap<>();
     static {
         for(Unit unit:new Unit[]{
             new Unit("Nos",0,"1",2), new Unit("Rft",1,"0.3048",2), new Unit("sq ft",2,"0.09290304",2), new Unit("cu ft",3,"0.028316846592",2),
-            new Unit("brass",3,"2.8316846592",3), new Unit("Rm",1,"1",2), new Unit("sq m",2,"1",2), new Unit("cu m",3,"1",3),
-            new Unit("kg",0,"1",2), new Unit("MT",0,"1",3), new Unit("bag",0,"1",2), new Unit("set",0,"1",2), new Unit("day",0,"1",2), new Unit("LS",0,"1",2)
+            new Unit("brass",3,"2.8316846592",2), new Unit("Rm",1,"1",2), new Unit("sq m",2,"1",2), new Unit("cu m",3,"1",2),
+            new Unit("kg",0,"1",2), new Unit("MT",0,"1",2), new Unit("bag",0,"1",2), new Unit("set",0,"1",2), new Unit("day",0,"1",2), new Unit("LS",0,"1",2)
         }) UNITS.put(unit.name,unit);
     }
 
     /** A kind of work with its rate. The key stays the same in every version of a list, which is how rates find their items. */
     static final class Item {
-        String key,name="",unit="Nos"; /** Null until one is set. */ BigDecimal rate;
+        String key,name="",unit="Nos"; /** Null until one is set. */ BigDecimal rate; Shape shape=new Shape();
+        /** Only in a bill: what lengths are rounded up to, in inches; 0 for as measured. */ int round;
+        /** Of the bill it is in, set as that is read: finalised with three decimals, and in metres. */ boolean exact,metric;
         Item(String key) { this.key=key; }
-        Item copy() { Item item=new Item(key); item.name=name; item.unit=unit; item.rate=rate; return item; }
+        Item copy() { Item item=new Item(key); item.name=name; item.unit=unit; item.rate=rate; item.shape=shape.copy(); item.round=round; return item; }
     }
 
     /** Items with rates. Versions of one list share a family. */
@@ -45,7 +62,7 @@ final class Cobit {
 
     /** One measurement: description, nos, length, breadth and height, as in ARLU's site measurements. Lengths are in metres. */
     static final class Row {
-        final String id; String[] cells;
+        final String id; String[] cells; Mark mark=new Mark();
         Row(String id,String... cells) { this.id=id; this.cells=cells; }
     }
 
@@ -91,6 +108,29 @@ final class Cobit {
     static final String[][] STATUSES={{"draft","Draft"},{"processing","Under processing"},{"final","Finalised"}};
     static String[] status(String name) { for(String[] status:STATUSES) if(status[0].equals(name)) return status; return STATUSES[0]; }
     static boolean locked(Book book) { return book.status.equals("final"); }
+    /** Puts a measurement in, or changes the one of this id. The figures of one taken on site stay, unless its seal is given up or this is a correction copy. */
+    static void measure(Book book,Entry entry,String id,String[] cells,Seal fresh,boolean unseal) {
+        Row old=entry.row(id);
+        if(old==null) { Row row=new Row(id,cells); row.mark.seal=fresh; if(correction(book)) row.mark.change=Mark.ADDED; entry.rows.add(row); return; }
+        if(old.mark.gone()) throw new Sealed("It is taken out of this correction copy. Put it back first.");
+        if(!correction(book) && old.mark.seal!=null && !unseal && !Mark.sizes(old.cells,cells)) throw new Sealed("It was taken on site, so its figures stay. Make a correction copy, or edit it without its GPS tag.");
+        old.mark.edit(old.cells,cells,correction(book),fresh); old.cells=cells;
+    }
+    static void unseal(Entry entry,String id) { Row row=entry.row(id); if(row!=null) row.mark.seal=null; }
+    /** Deletes a measurement; in a correction copy one of the original stays on show, crossed out. */
+    static void unmeasure(Book book,Entry entry,String id) {
+        Row row=entry.row(id); if(row==null) return;
+        if(correction(book)) { if(row.mark.remove()) entry.rows.remove(row); else { if(row.mark.was!=null) { row.cells=row.mark.was; row.mark.seal=row.mark.wasSeal; row.mark.back(); } row.mark.change=Mark.GONE; } return; }
+        if(row.mark.seal!=null) throw new Sealed("It was taken on site and cannot be deleted. Make a correction copy, or take its GPS tag off first.");
+        entry.rows.remove(row);
+    }
+    static void remove(Book book,String key) {
+        Entry entry=book.entry(key); if(entry==null) return;
+        if(correction(book)) { for(Row row:new ArrayList<>(entry.rows)) unmeasure(book,entry,row.id); if(!entry.rows.isEmpty()) return; }
+        for(Row row:entry.rows) if(row.mark.seal!=null) throw new Sealed("It has measurements taken on site, which cannot be deleted. Make a correction copy, or take their GPS tags off first.");
+        book.entries.remove(entry);
+    }
+    static final class Sealed extends IllegalArgumentException { Sealed(String message) { super(message); } }
     static final class Finalised extends IllegalArgumentException { Finalised() { super("It is finalised. Change its status to edit it."); } }
 
     /** The kind of a book that is an estimate and not a bill. */
@@ -103,9 +143,21 @@ final class Cobit {
         bill.entries.clear();
         for(Entry entry:from.entries) {
             Entry copy=new Entry(entry.item.copy()); bill.entries.add(copy);
-            if(measures) for(Row row:entry.rows) copy.rows.add(new Row(ids.get(),row.cells.clone()));
+            if(measures) for(Row row:entry.rows) if(!row.mark.gone()) { Row same=new Row(ids.get(),row.cells.clone()); same.mark.seal=row.mark.seal; copy.rows.add(same); }
         }
     }
+
+    /** Makes this new book the correction copy of another: the same work and measurements, with every change to them marked. The original stays as it is. */
+    static void correct(Book from,Book copy,int count) {
+        convert(from,copy,false,null); copy.kind=from.kind; copy.from=from.from; copy.date=from.date; copy.sheet=""; copy.of=label(from); copy.number=from.number+"-C"+count; copy.entries.clear();
+        for(Entry entry:from.entries) { Entry same=new Entry(entry.item.copy()); copy.entries.add(same); for(Row row:entry.rows) if(!row.mark.gone()) { Row one=new Row(row.id,row.cells.clone()); one.mark.seal=row.mark.seal; same.rows.add(one); } }
+    }
+    static boolean correction(Book book) { return !book.of.isEmpty(); }
+    static int changed(Book book) { int count=0; for(Entry entry:book.entries) for(Row row:entry.rows) if(!row.mark.change.isEmpty()) count++; return count; }
+    static int sealed(Book book) { int count=0; for(Entry entry:book.entries) for(Row row:entry.rows) if(row.mark.seal!=null && !row.mark.gone()) count++; return count; }
+    /** Tells the items how this bill is reckoned. Run whenever it is read. */
+    static Book settle(Book book) { for(Entry entry:book.entries) { entry.item.exact=book.exact; entry.item.metric=!book.imperial; if(estimate(book)) entry.item.round=0; } return book; }
+    static boolean rounded(Book book) { for(Entry entry:book.entries) if(unit(entry.item).round!=null) return true; return false; }
 
     /** What a contractor's bill can be: the stored name, the title printed on it and the short one. */
     static final String[][] KINDS={{"running","Running Account Bill","RA Bill"},{"final","Final Bill","Final Bill"},{"only","First and Final Bill","First and Final Bill"},{ESTIMATE,"Estimate","Estimate"}};
@@ -114,7 +166,7 @@ final class Cobit {
 
     static final class Book {
         final String id; final long created;
-        String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The estimate it was made from. */ from="",/** The client in the client list, if they are in it. */ clientId="",/** What was printed as the client when this was finalised. Later changes to the client leave it alone. */ billed=""; boolean imperial; /** Percent taken off the total; null for none. */ BigDecimal discount;
+        String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The measurements from the site it was made from. */ sheet="",/** The bill this is a correction copy of; empty in an original. */ of="",/** The estimate it was made from. */ from="",/** The client in the client list, if they are in it. */ clientId="",/** What was printed as the client when this was finalised. Later changes to the client leave it alone. */ billed=""; boolean imperial; /** It was finalised while three decimals were still in use. */ boolean exact; /** Percent taken off the total; null for none. */ BigDecimal discount;
         final List<Entry> entries=new ArrayList<>();
         Book(String id,long created) { this.id=id; this.created=created; }
         Entry entry(String key) { for(Entry entry:entries) if(entry.item.key.equals(key)) return entry; return null; }
@@ -126,6 +178,8 @@ final class Cobit {
 
     private Cobit() { }
 
+    /** How this item is measured and billed. */
+    static Unit unit(Item item) { return new Unit(unit(item.unit),item); }
     static Unit unit(String name) { Unit unit=UNITS.get(name); return unit==null?UNITS.get("Nos"):unit; }
 
     private static BigDecimal metres(String stored) { return stored.isEmpty()?null:new BigDecimal(stored); }
@@ -140,20 +194,24 @@ final class Cobit {
         for(int i=2;i<5;i++) {
             BigDecimal side=metres(cells[i]);
             if(side==null) continue;
-            product=product.multiply(side,MATH); dimensions++;
+            product=product.multiply(unit.billed(i-2,side),MATH); dimensions++;
+            if(unit.steel && i==3) product=product.multiply(side,MATH);
         }
         if(dimensions==0 && nos==null) return null;
+        // Steel that was weighed.
+        if(dimensions==0 && unit.steel) return product.setScale(unit.decimals,RoundingMode.HALF_UP);
         if(dimensions!=unit.dimensions) throw new IllegalArgumentException(needs(unit));
         return product.divide(unit.size,MATH).setScale(unit.decimals,RoundingMode.HALF_UP);
     }
 
     static String needs(Unit unit) {
-        return unit.name+" needs "+(unit.dimensions==0?"only Nos":unit.dimensions==1?"one length":unit.dimensions==2?"two lengths":"three lengths");
+        return unit.name+" needs "+(unit.steel?"a length and a bar dia, or only the weight under Nos":unit.dimensions==0?"only Nos":unit.dimensions==1?"one length":unit.dimensions==2?"two lengths":"three lengths");
     }
 
     static Sum sum(Entry entry) {
-        Sum sum=new Sum(); Unit unit=unit(entry.item.unit);
+        Sum sum=new Sum(); Unit unit=unit(entry.item);
         for(Row row:entry.rows) try {
+            if(row.mark.gone()) continue;
             BigDecimal quantity=quantity(row.cells,unit);
             if(quantity!=null) sum.quantity=sum.quantity.add(quantity);
         } catch(IllegalArgumentException | ArithmeticException error) { sum.wrong++; }
@@ -181,7 +239,7 @@ final class Cobit {
         int missing=0;
         for(Entry entry:book.entries) {
             Item item=list.item(entry.item.key);
-            if(item==null || item.rate==null && entry.item.rate!=null) missing++; else entry.item=item.copy();
+            if(item==null || item.rate==null && entry.item.rate!=null) missing++; else { int round=entry.item.round; entry.item=item.copy(); entry.item.round=round; }
         }
         book.list=list.id; book.rates=list.title();
         return missing;
@@ -238,21 +296,37 @@ final class Cobit {
 
     /** What was typed for a measurement on the PC, read as the phone reads it. An untouched length keeps its exact value. */
     static String[] typed(String[] before,boolean imperial,String[] typed) {
+        return typed(before,imperial,typed,new Item(""));
+    }
+    static String[] typed(String[] before,boolean imperial,String[] typed,Item item) {
         String[] cells=before==null?new String[]{"","","","",""}:before.clone();
         cells[0]=typed[0].trim();
         for(int i=1;i<5;i++) {
             String text=plain(typed[i]);
             if(text.length()>40) throw new IllegalArgumentException("Too long");
             if(i==1) { Measurement.count(text); cells[1]=text; continue; }
-            if(text.equals(plain(length(cells[i],imperial)))) continue;
-            BigDecimal value=Measurement.length(text,imperial);
+            if(text.equals(plain(length(item,i,cells[i],imperial)))) continue;
+            BigDecimal value=item.shape.read(item.unit,item.name,i,text,imperial);
             cells[i]=value==null?"":value.toPlainString();
+            String name=item.shape.names(item.unit,item.name)[i-2]; cells[0]=Measurement.noted(cells[0],name==null?new String[]{"Length","Breadth","Height"}[i-2]:name,text);
         }
-        return cells;
+        if(before!=null && Mark.sizes(before,cells)) return cells;
+        return item.shape.settle(item.unit,item.name,cells);
     }
     /** A PC keyboard has other signs than ours. Between feet and inches a hyphen only joins. */
     private static String plain(String text) {
         return text.trim().replaceAll("[xX*]","×").replaceAll("^-|(?<!')\\s*-\\s*|(?<=')\\s+-\\s+","−");
+    }
+    static String length(Item item,int cell,String stored,boolean imperial) { return item.shape.show(item.unit,item.name,cell,stored,imperial); }
+    /** A size as it is billed, rounded up if that is asked for. */
+    static String billed(Item item,int cell,String stored,boolean imperial) { return stored.isEmpty()?"":length(item,cell,unit(item).billed(cell-2,metres(stored)).toPlainString(),imperial); }
+    /** Whether rounding changes any size of this measurement. */
+    static boolean grown(Item item,String[] cells) { Unit unit=unit(item); if(unit.round!=null) for(int i=2;i<5;i++) if(!cells[i].isEmpty() && unit.billed(i-2,metres(cells[i])).subtract(metres(cells[i])).abs().compareTo(new BigDecimal("0.0001"))>0) return true; return false; }
+    /** Nos and sizes as they are multiplied, those left out aside. */
+    static String sizes(Item item,String[] cells,boolean imperial,boolean billed) {
+        StringBuilder text=new StringBuilder(cells[1]);
+        for(int i=2;i<5;i++) if(!cells[i].isEmpty()) text.append(text.length()==0?"":" × ").append(billed?billed(item,i,cells[i],imperial):length(item,i,cells[i],imperial));
+        return text.toString();
     }
     static String length(String stored,boolean imperial) { return Measurement.format(metres(stored),imperial); }
 }

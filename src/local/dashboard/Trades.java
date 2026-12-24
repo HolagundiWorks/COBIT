@@ -24,7 +24,7 @@ final class Trades {
             String[] part=line.replaceFirst("^= ","").split(" *\\| *",-1);
             if(line.startsWith("= ")) { trade=new Trade(part[0].trim(),part[1].trim()); all.put(trade.id,trade); continue; }
             if(trade==null || part.length!=3 || !keys.add(part[0]) || !Cobit.UNITS.containsKey(part[2])) throw new IllegalArgumentException(line);
-            Cobit.Item item=new Cobit.Item(part[0]); item.name=part[1]; item.unit=part[2]; trade.list.items.add(item);
+            Cobit.Item item=new Cobit.Item(part[0]); item.name=part[1]; item.unit=part[2]; item.shape.fromName(item.unit,item.name); trade.list.items.add(item);
         }
     }
 

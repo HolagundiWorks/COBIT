@@ -18,15 +18,69 @@ public final class CobitTest {
 
     private static Client client() { Client one=new Client("c",0); one.fields.put("address","Road"); one.fields.put("registration","29X"); return one; }
     private static Trades trades() { try { return new Trades(new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("assets/items.txt")),"UTF-8")); } catch(java.io.IOException error) { throw new IllegalStateException(error); } }
+    private static Contract contract(String id,String family,int version,String code,String... items) {
+        Contract one=new Contract(id,family,version,version); one.code=code; one.date="2026-12-24"; one.status="final"; one.fields.put("number","1"); one.fields.put("work","House"); one.fields.put("client","Client");
+        for(String key:items) { Cobit.Item item=new Cobit.Item(key); item.name=key; item.unit="sq ft"; item.rate=new BigDecimal(10*version).setScale(2); one.lines.add(new Contract.Line(item,null)); }
+        return one;
+    }
+    private static SiteFile measured(Contract of,String code,String... keys) {
+        SiteFile file=SiteBill.rates(of,"Me",1); file.sheet="s1"; file.code=code; int n=0; for(String key:keys) file.rows.add(new SiteFile.Row(key,"r"+n++,feet("Wall","2","10","10","")));
+        return file;
+    }
+    private static void no(String part,Runnable task) { try { task.run(); } catch(SiteBill.No why) { if(!why.getMessage().contains(part)) throw new AssertionError(why.getMessage()); return; } throw new AssertionError("Was accepted: "+part); }
+    /** Measurements from the site find their contract, and only that. */
+    private static void site() {
+        Contract one=contract("c1","f",1,"P26001","wall","floor"),two=contract("c2","f",2,"P26001","wall","floor"),other=contract("d1","g",1,"P26002","wall"); List<Contract> mine=Arrays.asList(two,one,other);
+        SiteFile file=measured(one," p26 001","floor","wall","wall");
+        is("c1",SiteBill.contract(file,mine).id); is("c2",SiteBill.newer(one,mine).id); is(null,SiteBill.newer(two,mine));
+        Cobit.Book bill=new Cobit.Book("b",0); SiteBill.fill(bill,one,file);
+        is("wall floor",bill.entries.get(0).item.key+" "+bill.entries.get(1).item.key); is("House/Client/P26001",bill.work+"/"+bill.client+"/"+bill.from);
+        // 2 x 10 ft x 10 ft, three times, at the contract's 10 and not at any rate in the file.
+        file.items.set(0,new SiteFile.Item("wall","wall","sq ft","999.00",new Shape())); SiteBill.measure(bill,one,file); is("6000.00",Cobit.total(bill).amount);
+        no("another contractor",()->SiteBill.contract(measured(contract("x","z",1,"P26001","wall"),"P26001","wall"),mine));
+        no("no project here",()->SiteBill.contract(measured(contract("x","z",1,"P26009","wall"),"P26009","wall"),mine));
+        no("not that of this project",()->SiteBill.contract(measured(one,"P26002","wall"),mine));
+        no("no measurements",()->SiteBill.contract(measured(one,"P26001"),mine)); no("without measurements",()->SiteBill.contract(SiteBill.rates(one,"Me",1),mine));
+        SiteFile more=measured(contract("c1","f",1,"P26001","wall","gate"),"P26001","gate"); no("does not match",()->SiteBill.contract(more,mine));
+        is("c2",SiteBill.contract(file,Arrays.asList(two,other)).id);
+        one.status="draft"; no("no longer finalised",()->SiteBill.contract(file,mine)); no("Finalise",()->SiteBill.rates(one,"Me",1)); one.status="final"; one.lines.get(0).item.rate=null; no("no rate",()->SiteBill.rates(one,"Me",1));
+        is("P26003",SiteBill.code("2027-03-31",mine)); is("P27001",SiteBill.code("2027-04-01",mine)); is("P26001",SiteBill.code("2026-05-01",new ArrayList<>()));
+    }
+    private static String[] row(String... cells) { return cells; }
+    private static String read(String name) { try { return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(name)),"UTF-8"); } catch(java.io.IOException error) { throw new IllegalStateException(error); } }
+    private static void sealed(String want,Runnable task) { try { task.run(); } catch(Cobit.Sealed no) { if(no.getMessage().contains(want)) return; throw no; } throw new AssertionError("Was accepted"); }
+    private static void extras() {
+        // A calculation typed on the PC, with its own signs.
+        is("[Wall [Length = 2+3+(4×3)−6], , 11.00, 3.00, ]",Arrays.toString(Cobit.typed(null,false,new String[]{"Wall","","2+3+(4*3)-6","3",""})));
+        // Rounding up for billing: lengths go up, thicknesses, fixed sizes and whole steps stay.
+        Cobit.Entry brick=entry("cu ft","280",feet("Wall","1","10'1\"","9\"","9'")); is("68.06",Cobit.sum(brick).quantity); brick.item.round=6; is("70.88",Cobit.sum(brick).quantity);
+        brick.item.round=3; is("69.19",Cobit.sum(brick).quantity); is(true,Cobit.grown(brick.item,brick.rows.get(0).cells)); brick.item.shape.fixed[0]=brick.rows.get(0).cells[2]; is("68.06",Cobit.sum(brick).quantity); brick.item.shape.fixed[0]=""; brick.item.metric=true; is("68.06",Cobit.sum(brick).quantity);
+        Cobit.Entry exact=entry("sq ft","1",feet("","","10","9","")); exact.item.round=12; is("90.00",Cobit.sum(exact).quantity); exact.item.round=9; is("94.50",Cobit.sum(exact).quantity);
+        // Steel by length and dia: 100 m of 12 mm at d²/162. Finalised with three decimals it keeps them.
+        Cobit.Item bar=new Cobit.Item("s"); bar.name="TMT steel"; bar.unit="kg"; is("88.89",Cobit.quantity(Cobit.typed(null,false,row("","1","100","12",""),bar),Cobit.unit(bar))); bar.unit="MT"; is("0.09",Cobit.quantity(row("","1","100","0.012",""),Cobit.unit(bar))); bar.exact=true; is("0.089",Cobit.quantity(row("","1","100","0.012",""),Cobit.unit(bar)));
+        // What was taken on site stays in an original, and a correction copy shows what became of it.
+        Cobit.Book bill=new Cobit.Book("o",0); bill.number="4"; Cobit.Entry wall=entry("sq ft","10",feet("A","1","10","10",""),feet("B","1","5","10","")); bill.entries.add(wall); Cobit.Row a=wall.rows.get(0);
+        a.mark.seal=Seal.read("o/r0|15.268911,76.387122|8|1798089120000|k|s"); Seal seal=a.mark.seal; String[] more=feet("A","1","12","10",""),name=feet("Hall","1","10","10","");
+        sealed("on site",()->Cobit.measure(bill,wall,"r0",more,null,false)); sealed("on site",()->Cobit.unmeasure(bill,wall,"r0")); sealed("on site",()->Cobit.remove(bill,"sq ft")); Cobit.measure(bill,wall,"r0",name,null,false); is(seal,a.mark.seal); is("1500.00",Cobit.total(bill).amount);
+        Cobit.Book copy=new Cobit.Book("c",0); Cobit.correct(bill,copy,1); is("4-C1",copy.number); is("RA Bill 4",copy.of); is(0,Cobit.changed(copy)); is(1,Cobit.sealed(copy)); Cobit.Entry now=copy.entries.get(0);
+        Cobit.measure(copy,now,"r0",more,null,false); Cobit.unmeasure(copy,now,"r1"); Cobit.measure(copy,now,"r2",feet("C","1","1","1",""),null,false); is(3,Cobit.changed(copy)); is("1210.00",Cobit.total(copy).amount); is("1500.00",Cobit.total(bill).amount); is("Hall",now.rows.get(0).mark.was[0]);
+        sealed("taken out",()->Cobit.measure(copy,now,"r1",more,null,false)); Cobit.unmeasure(copy,now,"r2"); is(2,now.rows.size()); now.row("r1").mark.back(); is("1700.00",Cobit.total(copy).amount);
+        Cobit.unseal(wall,"r0"); Cobit.measure(bill,wall,"r0",more,null,false); is("1700.00",Cobit.total(bill).amount); Cobit.remove(copy,"sq ft"); is(1,copy.entries.size()); is("0.00",Cobit.total(copy).amount);
+        // Materials: every trade has some, and a list line starts with their specifications.
+        Materials all=new Materials(read("assets/materials.txt")); is(8,all.trades.size()); for(Materials.Trade trade:all.trades.values()) is(true,trade.kinds.size()>=8);
+        Materials.Line tmt=all.line("x","tmt"); is("[Dia, Grade]",tmt.specs.keySet()); is(true,all.options(tmt,"Dia").contains("12 mm")); is(true,all.options(tmt,"Make").size()>3); tmt.specs.put("Dia","12 mm"); tmt.quantity=new BigDecimal("1200.00"); is("Dia 12 mm, IS 1786",tmt.about()); is("1,200",Materials.figure(tmt.quantity)); is("",Materials.again("y",tmt).model);
+        is("1,000 L",all.options(all.line("x","tank"),"Capacity").get(1)); is("Bag 50 kg, IS 1489 (Part 1)",all.line("x","cement-ppc").about()); refused(()->new Materials("= a | A\nk | M | kg | | |\nk | M | kg | | |"));
+    }
     public static void main(String[] args) {
+        site();
         // Two walls less a door, in feet.
         Cobit.Entry wall=entry("sq ft","45.50",feet("Wall","2","10'6\"","9",""),feet("Door","-1","3","7",""));
         is("168.00",Cobit.sum(wall).quantity); is("7644.00",Cobit.sum(wall).amount);
         // The same wall billed by the square metre.
         wall.item.unit="sq m"; is("15.61",Cobit.sum(wall).quantity);
-        is("1.000",Cobit.quantity(feet("Sand","","10","10","1"),Cobit.unit("brass")));
-        is("0.900",Cobit.quantity(Cobit.typed(null,false,new String[]{"","3","2","1.5","0.1"}),Cobit.unit("cu m")));
-        is("1.235",Cobit.quantity(feet("Steel","1.2345","","",""),Cobit.unit("MT")));
+        is("1.00",Cobit.quantity(feet("Sand","","10","10","1"),Cobit.unit("brass")));
+        is("0.90",Cobit.quantity(Cobit.typed(null,false,new String[]{"","3","2","1.5","0.1"}),Cobit.unit("cu m")));
+        is("1.23",Cobit.quantity(feet("Steel","1.2345","","",""),Cobit.unit("MT")));
         is(null,Cobit.quantity(feet("Only words","","","",""),Cobit.unit("sq ft")));
         // Printed rows add up to the printed total.
         Cobit.Entry thirds=entry("sq m","1",Cobit.typed(null,false,new String[]{"","","0.333","1",""}),Cobit.typed(null,false,new String[]{"","","0.333","1",""}));
@@ -59,10 +113,10 @@ public final class CobitTest {
         // Typed on a PC: x and hyphens, and a length left alone stays exact.
         is(Measurement.length("10'6\"",true),new BigDecimal(feet("","","10'-6\"","","")[2]));
         is(Measurement.length("10'−6\"",true),new BigDecimal(feet("","","10' - 6\"","","")[2]));
-        is("7.5",Cobit.typed(null,false,new String[]{"","","10-2.5","",""})[2]);
+        is("7.50",Cobit.typed(null,false,new String[]{"","","10-2.5","",""})[2]);
         is("6",Cobit.quantity(Cobit.typed(null,false,new String[]{"","2x3","","",""}),Cobit.unit("Nos")).stripTrailingZeros().toPlainString());
         String[] exact={"","","1.23456","",""};
-        is("1.23456",Cobit.typed(exact,false,new String[]{"","","1.235","",""})[2]); is("1.23456",Cobit.typed(exact,true,new String[]{"","",Cobit.length("1.23456",true),"",""})[2]);
+        is("1.23456",Cobit.typed(exact,false,new String[]{"","","1.23","",""})[2]); is("1.23456",Cobit.typed(exact,true,new String[]{"","",Cobit.length("1.23456",true),"",""})[2]);
         refused(()->feet("","","ten","","")); refused(()->feet("","1/0","","",""));
         java.util.Map<String,String> profile=new java.util.HashMap<>();
         is("[]",Cobit.letterhead(profile).toString());
@@ -110,6 +164,7 @@ public final class CobitTest {
         Cobit.Book priced=new Cobit.Book("p",0); priced.entries.add(new Cobit.Entry(own.items.get(0).copy())); is(1,Cobit.apply(priced,trades.list("trade-civil"))); is("5.00",Cobit.money(priced.entries.get(0).item.rate));
         Contract agreed=new Contract("p","p",1,0); agreed.lines.add(new Contract.Line(own.items.get(0).copy(),null)); agreed.take(trades.list("trade-civil")); is("5.00",Cobit.money(agreed.lines.get(0).item.rate)); is(zero.items.size(),agreed.lines.size()); is(null,trades.list("trade-none")); is(false,Trades.is("n"));
         refused(()->new Trades("= a | A\nk | Item | Nos\nk | Item | Nos")); refused(()->new Trades("= a | A\nk | Item | acre"));
+        extras();
         System.out.println("CobitTest passed");
     }
 }

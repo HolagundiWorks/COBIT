@@ -30,7 +30,7 @@ final class ContractPages {
             view.line(body,one.title(),about(one),one.value(),"",one.status,()->{ open=one.id; level=0; view.refresh(); });
         }
     }
-    private static String about(Contract one) { return one.label()+"  ·  "+Contract.type(one.type)[1]+"  ·  "+BillPdf.day(one.date)+(one.get("client").isEmpty()?"":"  ·  "+one.get("client")); }
+    private static String about(Contract one) { return one.label()+"  ·  "+one.code+"  ·  "+Contract.type(one.type)[1]+"  ·  "+BillPdf.day(one.date)+(one.get("client").isEmpty()?"":"  ·  "+one.get("client")); }
 
     /** Asks for the type and makes one, from an estimate if its id is given. */
     void make(String estimate) {
@@ -57,7 +57,7 @@ final class ContractPages {
         strip.addView(view.action("New version",Md.PRIMARY,()->next(contract)),new LayoutParams(-2,view.dp(40))); strip.addView(new View(view.activity),new LayoutParams(0,1,1));
         view.stamp(strip,contract.status,()->view.status(to->store.setContractStatus(contract.id,to)));
         header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ Contract now=store.contract(contract.id); if(now!=null) view.send(BillPdf.fileName(now),BillPdf.of(now,store)); }),new LayoutParams(view.dp(40),view.dp(40)));
-        header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(contract.title(),new String[]{"Edit client","Edit work","Delete this version"},()->locked(contract,this::client),()->locked(contract,this::work),
+        header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(contract.title(),new String[]{"Send rate list to the site","Make a material list","Edit client","Edit work","Delete this version"},()->rateList(contract.id),()->view.materials().make(contract),()->locked(contract,this::client),()->locked(contract,this::work),
             ()->Popup.confirm(view.activity,"Delete "+contract.label()+"?","Other versions stay. It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteContract(contract.id); }))),new LayoutParams(view.dp(40),view.dp(40)));
 
         String[] names=new String[Contract.LEVELS.length]; for(int i=0;i<names.length;i++) names[i]=(i+1)+"  "+Contract.LEVELS[i];
@@ -69,11 +69,18 @@ final class ContractPages {
                 DiscountEditor.show(view.activity,total==null?BigDecimal.ZERO:total.gross,now.discount,typed->edit(c->c.discount=Cobit.percent(typed))); }),new LayoutParams(-2,-1)); levels.addView(view.action("Take rates",Md.PRIMARY,this::take),new LayoutParams(-2,-1)); levels.addView(view.action("Add item",Md.PRIMARY,()->line(contract.lines.size()+1,null)),new LayoutParams(-2,-1)); }
             if(level==2) levels.addView(view.action("Add material",Md.PRIMARY,()->material(null)),new LayoutParams(-2,-1));
             if(level==3) levels.addView(view.action("Add clause",Md.PRIMARY,()->clause(contract.clauses.size()+1,null)),new LayoutParams(-2,-1));
-        } else { TextView note=view.label("Finalised. Make a new version to change it.",Type.CAPTION,Md.SUCCESS,500); note.setPadding(view.dp(4),0,0,0); levels.addView(note,new LayoutParams(-2,-1)); }
+        } else { TextView note=view.label("Finalised. Make a new version to change it.",Type.CAPTION,Md.SUCCESS,500); note.setPadding(view.dp(4),0,0,0); CobitView.most(note,2); levels.addView(note,new LayoutParams(0,-1,1)); levels.addView(view.action("Send rate list",Md.PRIMARY,()->rateList(contract.id)),new LayoutParams(-2,-1)); }
         LinearLayout body=view.column();
         if(level==0) parties(body,contract); if(level==1) lines(body,contract); if(level==2) materials(body,contract); if(level==3) clauses(body,contract);
         if(level!=1) view.addPage(view.surface(body));
         return true;
+    }
+
+    /** For the engineer, who measures by it and sends it back with the measurements. */
+    private void rateList(String id) {
+        Contract contract=store.contract(id); if(contract==null) return;
+        try { SiteFile file=SiteBill.rates(contract,store.profile().get("name"),System.currentTimeMillis()); view.send(file,contract); }
+        catch(IllegalArgumentException no) { Popup.show(view.activity,"Not ready to send",Popup.text(view.activity,no.getMessage(),Type.TITLE,Md.ON_SURFACE),600,Popup.close("Close")); }
     }
 
     private void next(Contract contract) {
@@ -91,6 +98,7 @@ final class ContractPages {
             view.field(body,Contract.FIELDS[i][1],value,()->locked(contract,theirs?this::client:this::work));
         }
         view.field(body,"Date",BillPdf.day(contract.date),()->locked(contract,this::date));
+        view.field(body,"Project code",contract.code,()->Md.toast(view,"The site engineer enters this code with the measurements"));
         if(!contract.from.isEmpty()) view.field(body,"Made from",contract.from,()->{});
     }
     private void pick() { view.clients().choose(client->edit(c->c.fields.put("client",client.get("name")))); }
@@ -115,7 +123,7 @@ final class ContractPages {
         for(int i=0;i<contract.lines.size();i++) {
             Contract.Line line=contract.lines.get(i); int number=i+1; BigDecimal amount=line.amount();
             String unit=line.item.unit,rate=line.item.rate==null?"no rate set":"₹ "+Cobit.money(line.item.rate);
-            LinearLayout row=view.item(String.valueOf(number),line.item.name,line.quantity==null?"per "+unit:Cobit.figure(line.quantity,Cobit.unit(unit))+" "+unit+(amount==null?"":"  at  "+rate),amount==null?rate:"₹ "+Cobit.money(amount),"",line.item.rate==null?Md.ERROR:Md.ON_SURFACE,true);
+            LinearLayout row=view.item(String.valueOf(number),line.item.name,line.quantity==null?"per "+unit:Cobit.figure(line.quantity,Cobit.unit(line.item))+" "+unit+(amount==null?"":"  at  "+rate),amount==null?rate:"₹ "+Cobit.money(amount),"",line.item.rate==null?Md.ERROR:Md.ON_SURFACE,true);
             view.pressed(row,()->locked(contract,()->line(number,line))); body.addView(row,new LayoutParams(-1,-2)); body.addView(view.rule(),new LayoutParams(-1,view.dp(1)));
         }
         view.addView(view.scroll(body),new LayoutParams(-1,0,1)); view.addView(view.rule(),new LayoutParams(-1,view.dp(1)));

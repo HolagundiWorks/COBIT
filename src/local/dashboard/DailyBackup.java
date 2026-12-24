@@ -89,18 +89,24 @@ final class DailyBackup {
         worker.execute(()->{ if(on(app)) { phone(app); drive(app,false); } });
     }
 
+    /** After the password was changed: the next ones are written anew, though nothing else is different. */
+    static void again(Context context) { notes(context).edit().remove("phone-mark").remove("drive-mark").commit(); run(context); }
+
+    /** After a failure what was saved before turned out to be all there is. */
+    private static void right(Context app,String of) { if(notes(app).getBoolean(of+"wrong",false)) { notes(app).edit().putBoolean(of+"wrong",false).commit(); CobitStore.of(app).tell(); } }
+
     private static void phone(Context app) {
         if(Build.VERSION.SDK_INT<29) return;
         CobitStore store=CobitStore.of(app); String mark,text;
-        synchronized(store) { mark=store.mark(); if(mark.isEmpty() || mark.equals(notes(app).getString("phone-mark",""))) return; text=CobitBackup.text(store); }
-        try { write(app,today(app),text); done(app,"phone-",mark); thin(app); }
+        synchronized(store) { mark=store.mark(); if(mark.isEmpty() || mark.equals(notes(app).getString("phone-mark",""))) { right(app,"phone-"); return; } text=CobitBackup.text(store); }
+        try { write(app,today(app),BackupPassword.wrap(app,text)); done(app,"phone-",mark); thin(app); }
         catch(IOException | RuntimeException error) { failed(app,"phone-",error); }
     }
     private static void drive(Context app,boolean first) {
         String place=notes(app).getString("drive",""); if(place.isEmpty()) return;
         CobitStore store=CobitStore.of(app); String mark,text;
-        synchronized(store) { mark=store.mark(); if(!first && (mark.isEmpty() || mark.equals(notes(app).getString("drive-mark","")))) return; text=CobitBackup.text(store); }
-        try { write(app,Uri.parse(place),text); done(app,"drive-",mark); }
+        synchronized(store) { mark=store.mark(); if(!first && (mark.isEmpty() || mark.equals(notes(app).getString("drive-mark","")))) { right(app,"drive-"); return; } text=CobitBackup.text(store); }
+        try { write(app,Uri.parse(place),BackupPassword.wrap(app,text)); done(app,"drive-",mark); }
         catch(IOException | RuntimeException error) { failed(app,"drive-",error); }
     }
     private static void done(Context app,String of,String mark) {

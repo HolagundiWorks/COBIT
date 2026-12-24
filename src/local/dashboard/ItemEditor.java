@@ -20,7 +20,7 @@ final class ItemEditor {
     private final Cobit.Item item;
     private final int number;
     private final java.util.Map<String,TextView> units=new java.util.LinkedHashMap<>();
-    private TextView name,rate;
+    private TextView name,rate,shape;
     private String typed;
     /** The quantity, in a contract; null where none is asked for. */
     private String amount;
@@ -58,11 +58,12 @@ final class ItemEditor {
         for(String unit:Cobit.UNITS.keySet()) {
             if(at%5==0) { line=new LinearLayout(activity); line.setWeightSum(5); left.addView(line,new LinearLayout.LayoutParams(-1,dp(48))); }
             TextView choice=Md.button(activity,Md.CONTAINER_HIGH,Md.ON_SURFACE); choice.setText(unit); choice.setTextSize(Type.BODY); choice.setTypeface(Md.font(500));
-            choice.setOnClickListener(v->{ item.unit=unit; show(); });
+            choice.setOnClickListener(v->{ if(!item.unit.equals(unit)) { item.unit=unit; item.shape=new Shape(); item.shape.fromName(unit,item.name); } show(); });
             units.put(unit,choice); line.addView(Md.framed(choice),new LinearLayout.LayoutParams(0,-1,1)); at++;
         }
+        shape=Md.button(activity,0,Md.PRIMARY); shape.setTextSize(Type.BODY); shape.setTypeface(Md.font(500)); shape.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); shape.setPadding(dp(4),0,dp(4),0); shape.setMaxLines(2); shape.setOnClickListener(v->sizes()); left.addView(shape,new LinearLayout.LayoutParams(-1,dp(48)));
         LinearLayout box=new LinearLayout(activity); box.setPadding(dp(10),0,dp(10),0);
-        GradientDrawable shape=Md.shape(activity,Md.CONTAINER_HIGH); shape.setStroke(dp(2),Md.PRIMARY); box.setBackground(shape);
+        GradientDrawable edge=Md.shape(activity,Md.CONTAINER_HIGH); edge.setStroke(dp(2),Md.PRIMARY); box.setBackground(edge);
         box.addView(label(amount==null?"Rate, excluding taxes":"Rate",Type.BODY,Md.ON_SURFACE_VARIANT,500),new LinearLayout.LayoutParams(-2,-1));
         rate=label("",Type.HEADLINE,Md.ON_SURFACE,600); rate.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); rate.setMaxLines(1);
         rate.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -109,6 +110,19 @@ final class ItemEditor {
         if(adding) write(true);
     }
 
+    /** What is measured for this item, and which sizes are the same every time. */
+    private void sizes() {
+        boolean imperial=CobitStore.of(activity).imperial(); LinearLayout body=column(); Dialog[] open={null}; String[] names=item.shape.names(item.unit,item.name); int[] forms=Shape.choices(item.unit); boolean any=false; for(String one:names) any|=one!=null;
+        java.util.function.BiConsumer<String,Runnable> add=(text,run)->{ TextView one=action(text,Md.ON_SURFACE,()->{ open[0].dismiss(); run.run(); show(); }); one.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); one.setPadding(dp(4),0,dp(4),0); body.addView(one,new LinearLayout.LayoutParams(-1,dp(46))); };
+        if(forms.length>1) for(int form:forms) { String[] one=Shape.FORMS[form]; add.accept((item.shape.form.equals(one[0])?"✓  ":"")+one[1],()->{ if(!item.shape.form.equals(one[0])) { item.shape.form=one[0]; java.util.Arrays.fill(item.shape.fixed,""); } }); }
+        if(any) add.accept(item.shape.anyFixed()?"Change the fixed sizes":"Fix a size, such as a thickness",()->{
+            Shape free=item.shape.copy(); java.util.Arrays.fill(free.fixed,""); String[] cells={"","",item.shape.fixed[0],item.shape.fixed[1],item.shape.fixed[2]};
+            MeasureEditor.sizes(activity,"Fill in only what is always the same",imperial,cells,new MeasureEditor.Work(free,item.unit,item.name,now->""),null,now->{ for(int i=0;i<3;i++) item.shape.fixed[i]=now[i+2].isEmpty() || new java.math.BigDecimal(now[i+2]).signum()<=0?"":now[i+2]; show(); });
+        });
+        if(item.shape.anyFixed()) add.accept("Fix nothing",()->java.util.Arrays.fill(item.shape.fixed,""));
+        if(body.getChildCount()==0) return;
+        open[0]=Popup.show(activity,"Sizes of "+(item.name.isEmpty()?"this item":item.name),body,400,Popup.close("Close"));
+    }
     private View writer() {
         LinearLayout page=column(); page.setBackgroundColor(Md.SURFACE); page.setPadding(dp(Md.MARGIN),dp(Md.MARGIN),dp(Md.MARGIN),dp(Md.MARGIN-2));
         page.addView(label(number+". Item of work",Type.BODY,Md.ON_SURFACE_VARIANT,600),new LinearLayout.LayoutParams(-1,dp(26)));
@@ -135,10 +149,12 @@ final class ItemEditor {
 
     private void show() {
         name.setText(item.name.isEmpty()?number+". Item of work":item.name); name.setTextColor(item.name.isEmpty()?Md.OUTLINE:Md.ON_SURFACE);
+        String[] names=item.shape.names(item.unit,item.name); StringBuilder asked=new StringBuilder(); for(String one:names) if(one!=null) asked.append(asked.length()==0?"":" × ").append(one); String fixed=item.shape.about(item.unit,item.name,CobitStore.of(activity).imperial());
+        shape.setText(asked.length()==0?"Measured by quantity only":"Measured by "+asked.toString().toLowerCase(java.util.Locale.ENGLISH)+(fixed.isEmpty()?"":"\n"+fixed+", fixed"));
         rate.setText(typed.isEmpty()?"":"₹ "+typed+" per "+item.unit);
         if(amount!=null) {
             quantity.setText(amount.isEmpty()?"":amount);
-            for(View one:new View[]{rateBox,quantityBox}) { GradientDrawable shape=Md.shape(activity,Md.CONTAINER_HIGH); if((one==quantityBox)==counting) shape.setStroke(dp(2),Md.PRIMARY); one.setBackground(shape); }
+            for(View one:new View[]{rateBox,quantityBox}) { GradientDrawable edge=Md.shape(activity,Md.CONTAINER_HIGH); if((one==quantityBox)==counting) edge.setStroke(dp(2),Md.PRIMARY); one.setBackground(edge); }
         }
         for(java.util.Map.Entry<String,TextView> unit:units.entrySet()) {
             boolean chosen=unit.getKey().equals(item.unit);

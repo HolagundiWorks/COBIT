@@ -33,6 +33,10 @@ final class MeasureEditor {
 
     private final Activity activity;
     private final boolean imperial;
+    /** The work being measured, for the sizes it takes; null in a note, which has them all. */
+    private final Work work;
+    /** Which of nos, length, breadth and height can be typed, and what they are called. */
+    private final boolean[] open={true,true,true,true}; private final String[] names={"Nos","Length","Breadth","Height/Depth"};
     private final Typeface regular,medium,semibold;
     private final String[] row,typed=new String[4],before=new String[4];
     private final TextView[] values=new TextView[4];
@@ -46,12 +50,30 @@ final class MeasureEditor {
     /** True until a figure is typed in the newly chosen field, so that typing replaces what was there. */
     private boolean fresh=true;
 
-    private MeasureEditor(Activity activity,boolean imperial,String[] row) {
-        this.activity=activity; this.imperial=imperial; this.row=row.clone(); words=row[0];
+    /** Asks only for these sizes, or with `figure` for one plain number named so; no description and no row. */
+    static Dialog sizes(Activity activity,String title,boolean imperial,String[] row,Work work,String figure,java.util.function.Consumer<String[]> save) {
+        MeasureEditor editor=new MeasureEditor(activity,imperial,row,work); editor.words=title; editor.bare=true;
+        if(figure!=null) { editor.names[0]=figure; for(int i=1;i<4;i++) editor.open[i]=false; } else editor.open[0]=false;
+        return editor.open(1,true,new Result() { @Override public void save(String[] cells,boolean another) { save.accept(cells); } @Override public void delete() { } });
+    }
+    private boolean bare;
+
+    /** An item of work: its shape, unit and name, and how its quantity is written. */
+    static final class Work {
+        final Shape shape; final String unit,name; final java.util.function.Function<String[],String> quantity;
+        Work(Shape shape,String unit,String name,java.util.function.Function<String[],String> quantity) { this.shape=shape; this.unit=unit; this.name=name; this.quantity=quantity; }
+    }
+
+    private MeasureEditor(Activity activity,boolean imperial,String[] row,Work work) {
+        this.activity=activity; this.imperial=imperial; this.row=row.clone(); this.work=work; words=row[0];
         regular=face(400); medium=face(500); semibold=face(600);
         for(int i=0;i<4;i++) {
-            before[i]=i==0?row[1]:Measurement.format(row[i+1].isEmpty()?null:new BigDecimal(row[i+1]),imperial);
+            before[i]=i==0?row[1]:work!=null?work.shape.show(work.unit,work.name,i+1,row[i+1],imperial):Measurement.format(row[i+1].isEmpty()?null:new BigDecimal(row[i+1]),imperial);
             typed[i]=before[i];
+        }
+        if(work!=null) {
+            boolean[] asked=work.shape.asked(work.unit,work.name,row); String[] called=work.shape.names(work.unit,work.name);
+            for(int i=0;i<3;i++) { open[i+1]=asked[i]; if(called[i]!=null) names[i+1]=called[i]; }
         }
     }
 
@@ -59,9 +81,10 @@ final class MeasureEditor {
     static Dialog screen(Activity activity) { return Popup.window(activity,BLACK); }
 
     /** The row is {description, nos, length, breadth, height}, lengths in metres. Returns the dialog so the caller can watch it close. */
-    static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Result result) {
-        return new MeasureEditor(activity,imperial,row).open(number,adding,result);
-    }
+    static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Result result) { return show(activity,number,imperial,adding,row,null,result); }
+    static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Work work,Result result) { return new MeasureEditor(activity,imperial,row,work).open(number,adding,result); }
+    /** A size that is the same in every measurement of this work. */
+    private boolean fixed(int index) { return index>0 && work!=null && !work.shape.fixed[index-1].isEmpty() && work.shape.names(work.unit,work.name)[index-1]!=null; }
 
     private Dialog open(int number,boolean adding,Result result) {
         Dialog dialog=screen(activity);
@@ -71,23 +94,26 @@ final class MeasureEditor {
         description=label("",Type.TITLE,WHITE,medium); description.setMaxLines(1);
         description.setEllipsize(android.text.TextUtils.TruncateAt.END);
         description.setPadding(dp(10),0,dp(10),0); description.setBackground(rounded(DIGIT));
-        description.setOnClickListener(v->write(true));
+        if(!bare) description.setOnClickListener(v->write(true)); else description.setBackground(null);
         left.addView(description,new LinearLayout.LayoutParams(-1,dp(44)));
         describe(number);
-        String[] names={"Nos",imperial?"Length (ft in)":"Length (m)",imperial?"Breadth (ft in)":"Breadth (m)",imperial?"Height/Depth (ft in)":"Height/Depth (m)"};
+        int shown=0;
         for(int i=0;i<4;i++) {
             final int index=i;
             LinearLayout box=new LinearLayout(activity); box.setPadding(dp(10),0,dp(10),0);
-            box.addView(label(names[i],Type.BODY,SECONDARY,medium),new LinearLayout.LayoutParams(-2,-1));
+            String unit=i==0?"":i==2 && work!=null && work.shape.steel(work.unit,work.name)?" (mm)":imperial?" (ft in)":" (m)";
+            box.addView(label(names[i]+(fixed(i)?", fixed":unit),Type.BODY,SECONDARY,medium),new LinearLayout.LayoutParams(-2,-1));
             values[i]=label("",Type.HEADLINE,WHITE,semibold); values[i].setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
             values[i].setMaxLines(1);
             values[i].setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             box.addView(values[i],new LinearLayout.LayoutParams(0,-1,1));
-            box.setOnClickListener(v->choose(index));
+            if(fixed(i)) { typed[i]=work.shape.show(work.unit,work.name,i+1,work.shape.fixed[i-1],imperial); box.setAlpha(.6f); } else box.setOnClickListener(v->choose(index));
             boxes[i]=box;
             LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,0,1); size.setMargins(0,dp(4),0,0);
-            left.addView(box,size);
+            if(open[i]) { left.addView(box,size); shown++; }
         }
+        // Each is as tall as with all four.
+        if(shown<4) left.addView(new View(activity),new LinearLayout.LayoutParams(1,0,4-shown));
         total=label("",Type.HEADLINE,CYAN,semibold); total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         total.setMaxLines(1); total.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         left.addView(total,new LinearLayout.LayoutParams(-1,dp(42)));
@@ -95,7 +121,7 @@ final class MeasureEditor {
         LinearLayout actions=new LinearLayout(activity);
         actions.addView(action(adding?"Close":"Delete row",adding?SECONDARY:RED,()->{ if(!adding) result.delete(); dialog.dismiss(); }),new LinearLayout.LayoutParams(0,-1,1));
         if(!adding) actions.addView(action("Close",SECONDARY,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
-        actions.addView(action("Save & next",BLUE,()->finish(dialog,result,true)),new LinearLayout.LayoutParams(0,-1,1));
+        if(!bare) actions.addView(action("Save & next",BLUE,()->finish(dialog,result,true)),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save",BLUE,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(0,-1,1));
         // As wide as their words need.
         float[] shares=adding?new float[]{1,1.2f,1}:new float[]{1.25f,.8f,1.25f,.8f}; for(int i=0;i<actions.getChildCount();i++) ((LinearLayout.LayoutParams)actions.getChildAt(i).getLayoutParams()).weight=shares[i];
@@ -131,7 +157,7 @@ final class MeasureEditor {
             if(event.getAction()==KeyEvent.ACTION_UP) write(false);
             return true;
         });
-        choose(0);
+        int first=0; while(!open[first] || fixed(first)) first++; choose(first);
         dialog.show();
         return dialog;
     }
@@ -162,9 +188,21 @@ final class MeasureEditor {
         }
     }
 
+    /** The description with the calculations typed for the sizes noted in it. */
+    private String noted(String text) {
+        if(!bare) for(int i=1;i<4;i++) if(open[i] && !fixed(i) && !typed[i].equals(before[i])) text=Measurement.noted(text,names[i],typed[i]);
+        return text;
+    }
+    /** A calculation in a box left behind is shown with what it comes to. */
+    private String worked(int index) {
+        if(index==0 || index==field || fixed(index) || !Measurement.sum(typed[index])) return typed[index];
+        try { String[] cells=row.clone(); BigDecimal value=work!=null?work.shape.read(work.unit,work.name,index+1,typed[index],imperial):Measurement.length(typed[index],imperial); cells[index+1]=value.toPlainString(); return typed[index]+" = "+(work!=null?work.shape.show(work.unit,work.name,index+1,cells[index+1],imperial):Measurement.format(value,imperial)); }
+        catch(IllegalArgumentException | ArithmeticException unfinished) { return typed[index]; }
+    }
+
     private int number;
     private void describe(int at) {
-        if(at>0) number=at;
+        if(at>0) number=at; String words=typed[0]==null?this.words:noted(this.words);
         description.setText(words.isEmpty()?number+". Description":words);
         description.setTextColor(words.isEmpty()?MUTED:WHITE);
     }
@@ -174,7 +212,7 @@ final class MeasureEditor {
     }
 
     private void press(String key) {
-        if(key.equals("Next")) { choose((field+1)%4); return; }
+        if(key.equals("Next")) { int next=field; do next=(next+1)%4; while(next!=field && (!open[next] || fixed(next))); choose(next); return; }
         String text=typed[field];
         boolean figure=key.matches("[0-9.]");
         if(key.equals("C")) text="";
@@ -195,16 +233,19 @@ final class MeasureEditor {
 
     private void show() {
         for(int i=0;i<4;i++) {
-            values[i].setText(typed[i]);
+            values[i].setText(worked(i));
             values[i].setTextColor(WHITE);
             GradientDrawable shape=rounded(DIGIT);
             if(i==field) shape.setStroke(dp(2),BLUE);
             boxes[i].setBackground(shape);
             boxes[i].setSelected(i==field);
         }
+        if(!bare) describe(0);
         String[] read=row.clone();
         int wrong=read(read);
         if(wrong>=0) { total.setText("…"); return; }
+        if(bare) { total.setText(""); return; }
+        if(work!=null) { total.setText(work.quantity.apply(work.shape.settle(work.unit,work.name,read))); return; }
         Measurement.Total sum=Measurement.total(Measurement.count(read[1]),imperial,metres(read[2]),metres(read[3]),metres(read[4]));
         total.setText(sum==null?"":"= "+ArchiCalc.number(sum.quantity).replace('-','−')+" "+sum.uom);
     }
@@ -214,11 +255,12 @@ final class MeasureEditor {
     /** Puts what has been typed into the row; returns the first field that cannot be understood, or -1. */
     private int read(String[] into) {
         for(int i=0;i<4;i++) {
+            if(fixed(i)) continue;
             // An untouched length keeps its exact value rather than the rounded one on show.
             if(typed[i].equals(before[i])) continue;
             try {
                 if(i==0) { Measurement.count(typed[i]); into[1]=typed[i]; }
-                else { BigDecimal value=Measurement.length(typed[i],imperial); into[i+1]=value==null?"":value.toPlainString(); }
+                else { BigDecimal value=work!=null?work.shape.read(work.unit,work.name,i+1,typed[i],imperial):Measurement.length(typed[i],imperial); into[i+1]=value==null?"":value.toPlainString(); }
             } catch(IllegalArgumentException | ArithmeticException error) {
                 return i;
             }
@@ -230,7 +272,8 @@ final class MeasureEditor {
         String[] saved=row.clone();
         int wrong=read(saved);
         if(wrong>=0) { choose(wrong); values[wrong].setTextColor(RED); return; }
-        saved[0]=words;
+        if(work!=null && !bare) work.shape.settle(work.unit,work.name,saved);
+        saved[0]=noted(words);
         dialog.dismiss();
         result.save(saved,another);
     }

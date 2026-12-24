@@ -1,0 +1,129 @@
+# COBIT's materials by trade, to choose from when a material list is made.
+#
+# A line is: key | material | unit | Indian Standard | specifications | makes. "= " starts a trade.
+# Specifications are "Name: one, another", with semicolons between them; any other value can be typed.
+# Makes are common ones in India, to choose from. They are suggestions, not recommendations.
+
+= civil | Civil
+cement-ppc | Cement, PPC | bag | IS 1489 (Part 1) | Bag: 50 kg | UltraTech, ACC, Ambuja, Dalmia, Ramco, JSW, Birla Shakti
+cement-opc | Cement, OPC | bag | IS 269 | Grade: 43, 53; Bag: 50 kg | UltraTech, ACC, Ambuja, Dalmia, Ramco, JSW, Birla Shakti
+cement-psc | Cement, PSC | bag | IS 455 | Bag: 50 kg | JSW, ACC, UltraTech, Dalmia
+tmt | TMT bars | kg | IS 1786 | Dia: 8 mm, 10 mm, 12 mm, 16 mm, 20 mm, 25 mm, 32 mm; Grade: Fe 500D, Fe 500, Fe 550D | Tata Tiscon, JSW Neosteel, SAIL, Vizag Steel, Jindal Panther, Kamdhenu
+binding-wire | Binding wire | kg | IS 280 | Gauge: 18 SWG, 20 SWG; Finish: Black annealed, Galvanised | Tata Wiron
+sand-river | River sand | cu m | IS 383 | Use: Masonry, Plaster, Concrete; Zone: II, III |
+sand-m | Manufactured sand | cu m | IS 383 | Use: Masonry, Plaster, Concrete; Zone: II, III |
+aggregate | Coarse aggregate | cu m | IS 383 | Size: 20 mm, 12 mm, 10 mm, 40 mm |
+bricks | Burnt clay bricks | Nos | IS 1077 | Size: 9 × 4½ × 3 inch, 190 × 90 × 90 mm; Class: 5, 7.5, 10 |
+block-solid | Solid concrete blocks | Nos | IS 2185 (Part 1) | Size: 400 × 200 × 200 mm, 400 × 200 × 150 mm, 400 × 200 × 100 mm; Strength: 4 N/mm², 5 N/mm² |
+block-aac | AAC blocks | cu m | IS 2185 (Part 3) | Size: 600 × 200 × 200 mm, 600 × 200 × 150 mm, 600 × 200 × 100 mm; Density: 551 to 650 kg/m³ | Magicrete, Aerocon, Siporex, UltraTech Xtralite, JK SmartBlox, Renacon
+block-mortar | Block jointing mortar | bag | | Bag: 40 kg | UltraTech Fixoblock, Magicrete, MYK Laticrete, Weber
+rmc | Ready-mixed concrete | cu m | IS 4926 | Grade: M20, M25, M30, M35; Slump: 100 mm, 120 mm, 150 mm | UltraTech, ACC, RDC, Prism Johnson, Nuvoco
+admixture | Concrete admixture | kg | IS 9103 | Type: Plasticiser, Superplasticiser, Retarder | Fosroc, Sika, Master Builders, Dr. Fixit
+termite | Anti-termite chemical | LS | IS 6313 | Chemical: Imidacloprid 30.5% SC, Chlorpyrifos 20% EC | Bayer, PCI
+stone-size | Size stone | cu m | IS 1597 | Size: 230 mm, 300 mm |
+cover-block | Cover blocks | Nos | | Cover: 20 mm, 25 mm, 40 mm, 50 mm; Material: Concrete, PVC |
+shutter-ply | Shuttering plywood | sq m | IS 4990 | Thickness: 12 mm, 18 mm | Century, Greenply, Archidply
+
+= electrician | Electrician
+wire | Copper wire, PVC insulated | Rm | IS 694 | Size: 1 sq mm, 1.5 sq mm, 2.5 sq mm, 4 sq mm, 6 sq mm, 10 sq mm; Grade: FR, FRLS, ZHFR; Colour: Red, Yellow, Blue, Black, Green | Finolex, Polycab, Havells, KEI, RR Kabel, V-Guard
+cable | Armoured cable | Rm | IS 7098 (Part 1) | Size: 4 core × 10 sq mm, 4 core × 16 sq mm, 4 core × 25 sq mm, 2 core × 10 sq mm; Conductor: Copper, Aluminium | Polycab, Havells, KEI, RR Kabel, Finolex
+conduit | PVC conduit | Rm | IS 9537 (Part 3) | Dia: 20 mm, 25 mm, 32 mm; Class: Medium, Heavy | Precision, Finolex, Supreme, AKG, Polycab
+box | Modular switch box | Nos | | Size: 1 or 2 module, 3 module, 4 module, 6 module, 8 module, 12 module; Material: GI, PVC | Legrand, Anchor by Panasonic, Schneider, Havells, GM
+switch | Modular switch | Nos | IS 3854 | Rating: 6 A one way, 6 A two way, 16 A one way, 32 A DP | Legrand, Anchor by Panasonic, Schneider, Havells, GM, Wipro
+socket | Modular socket | Nos | IS 1293 | Rating: 6 A, 6/16 A | Legrand, Anchor by Panasonic, Schneider, Havells, GM, Wipro
+plate | Cover plate with frame | Nos | | Size: 1 module, 2 module, 3 module, 4 module, 6 module, 8 module, 12 module; Colour: White, Grey, Black | Legrand, Anchor by Panasonic, Schneider, Havells, GM, Wipro
+mcb | MCB | Nos | IS/IEC 60898-1 | Rating: 6 A, 10 A, 16 A, 20 A, 32 A, 40 A, 63 A; Poles: SP, DP, TP, FP; Curve: B, C | Legrand, Schneider, Havells, Siemens, ABB, L&T
+rccb | RCCB | Nos | IS 12640 (Part 1) | Rating: 25 A, 40 A, 63 A; Poles: DP, FP; Sensitivity: 30 mA, 100 mA | Legrand, Schneider, Havells, Siemens, ABB, L&T
+db | Distribution board | Nos | | Ways: 8 way SPN, 12 way SPN, 4 way TPN, 6 way TPN, 8 way TPN; Door: Single, Double | Legrand, Schneider, Havells, Siemens, ABB, L&T
+fan | Ceiling fan | Nos | IS 374 | Sweep: 1200 mm, 1400 mm, 900 mm; Motor: Induction, BLDC | Crompton, Havells, Orient, Usha, Atomberg, Bajaj
+light | LED light | Nos | | Type: Panel, Downlight, Batten, Strip; Wattage: 6 W, 9 W, 12 W, 15 W, 20 W; Colour: 3000 K, 4000 K, 6500 K | Philips, Wipro, Crompton, Havells, Syska
+earth | Earthing electrode set | set | IS 3043 | Type: GI pipe, Copper plate, Chemical; Length: 2 m, 3 m |
+data-cable | Data cable | Rm | | Type: Cat 6, Cat 6A, RG 6 coaxial | D-Link, Finolex, Polycab, Havells
+
+= plumber | Plumber
+cpvc | CPVC pipe | Rm | IS 15778 | Size: 15 mm, 20 mm, 25 mm, 32 mm, 40 mm; Class: SDR 11, SDR 13.5 | Astral, Ashirvad, Supreme, Finolex, Prince
+upvc | UPVC pressure pipe | Rm | IS 4985 | Size: 20 mm, 25 mm, 32 mm, 40 mm, 50 mm, 63 mm; Pressure: 6 kgf/cm², 10 kgf/cm² | Astral, Ashirvad, Supreme, Finolex, Prince
+swr | SWR drainage pipe | Rm | IS 13592 | Size: 75 mm, 90 mm, 110 mm, 160 mm; Type: A, B; Joint: Ring fit, Solvent | Astral, Ashirvad, Supreme, Finolex, Prince
+gi | GI pipe | Rm | IS 1239 (Part 1) | Size: 15 mm, 20 mm, 25 mm, 32 mm, 50 mm; Class: Medium, Heavy | Tata, Jindal Hissar, APL Apollo
+fittings | Pipe fittings | LS | | For: CPVC, UPVC, SWR, GI | Astral, Ashirvad, Supreme, Finolex, Prince
+solvent | Solvent cement | Nos | | For: CPVC, UPVC; Pack: 118 ml, 237 ml, 473 ml | Astral, Ashirvad, Supreme, Finolex
+wc | Water closet | Nos | IS 2556 | Type: Wall hung, One piece, Floor mounted, Indian; Trap: S, P; Colour: White | Jaquar, Kohler, Hindware, Cera, Parryware, Toto
+basin | Wash basin | Nos | IS 2556 | Type: Counter top, Under counter, Wall hung, Pedestal; Colour: White | Jaquar, Kohler, Hindware, Cera, Parryware, Toto
+tap | Tap or mixer | Nos | | Type: Pillar cock, Bib cock, Basin mixer, Sink mixer, Wall mixer, Diverter; Finish: Chrome, Black, Brushed nickel | Jaquar, Kohler, Hindware, Cera, Parryware, Grohe
+shower | Shower | Nos | | Type: Overhead, Hand; Size: 100 mm, 150 mm, 200 mm; Finish: Chrome, Black | Jaquar, Kohler, Hindware, Cera, Parryware, Grohe
+faucet | Health faucet with hose | Nos | | Hose: 1 m, 1.2 m; Finish: Chrome, Black | Jaquar, Kohler, Hindware, Cera, Parryware
+angle-valve | Angle valve | Nos | | Size: 15 mm; Finish: Chrome, Black | Jaquar, Kohler, Hindware, Cera, Parryware
+flush-tank | Concealed cistern | Nos | | Flush: 3/6 L; Frame: Half, Full | Geberit, Grohe, Jaquar, Kohler, Hindware
+sink | Kitchen sink | Nos | IS 13983 | Size: 24 × 18 inch, 37 × 18 inch, 45 × 20 inch; Material: Stainless steel 304, Quartz | Nirali, Franke, Carysil, Futura, Jayna
+trap | Floor trap with grating | Nos | | Size: 110 × 75 mm; Grating: Stainless steel 304 | Astral, Supreme, Chilly, Viking
+geyser | Water heater | Nos | IS 2082 | Capacity: 3 L, 6 L, 15 L, 25 L; Rating: 5 star, 4 star | Racold, AO Smith, Havells, Crompton, Jaquar, V-Guard
+tank | Water tank | Nos | IS 12701 | Capacity: 500 L, 1,000 L, 1,500 L, 2,000 L; Layers: 3, 4, 5 | Sintex, Supreme, Ashirvad, Penguin, Plasto
+pump | Water pump | Nos | | Power: 0.5 HP, 1 HP, 1.5 HP; Type: Monoblock, Pressure, Submersible | Kirloskar, Crompton, CRI, Texmo, Grundfos
+chamber-cover | Manhole cover with frame | Nos | | Size: 450 × 450 mm, 600 × 600 mm; Material: Cast iron, SFRC; Duty: Light, Medium, Heavy | NECO, KK Manholes
+
+= painter | Painter
+putty | Wall putty | kg | | Type: White cement based, Acrylic; Bag: 20 kg, 40 kg | Birla White, JK, Asian Paints, Berger, Nerolac
+primer-wall | Wall primer | L | | Type: Water based, Solvent based; Use: Interior, Exterior | Asian Paints, Berger, Nerolac, Dulux, Indigo, Nippon
+emulsion-in | Interior emulsion | L | IS 15489 | Finish: Matt, Sheen, Soft sheen; Quality: Economy, Premium, Luxury; Shade: As approved | Asian Paints, Berger, Nerolac, Dulux, Indigo, Nippon
+emulsion-out | Exterior emulsion | L | IS 15489 | Quality: Economy, Weather resistant, Premium; Shade: As approved | Asian Paints, Berger, Nerolac, Dulux, Indigo, Nippon
+distemper | Distemper | kg | IS 428 | Type: Acrylic, Oil bound; Shade: As approved | Asian Paints, Berger, Nerolac
+enamel | Synthetic enamel | L | IS 2933 | Finish: Gloss, Satin, Matt; Shade: As approved | Asian Paints, Berger, Nerolac, Dulux
+primer-metal | Metal primer | L | IS 2074 | Type: Red oxide zinc chromate, Zinc phosphate, Epoxy | Asian Paints, Berger, Nerolac, Dulux
+primer-wood | Wood primer | L | IS 3536 | Colour: White, Pink | Asian Paints, Berger, Nerolac
+polish | Wood polish | L | | Type: Melamine, PU, Polyester, Lacquer, French; Finish: Matt, Satin, Gloss | Asian Paints, ICA, Sirca, Berger, Sheenlac
+pu-paint | PU or Duco paint | L | | Type: PU, NC Duco; Finish: Matt, Satin, Gloss; Shade: As approved | ICA, Sirca, Asian Paints, Nippon, Sheenlac
+texture | Texture finish | kg | | Use: Interior, Exterior; Pattern: As approved | Asian Paints, Berger, Unitile, Oikos, Dulux
+sandpaper | Sandpaper | Nos | | Grit: 80, 120, 180, 220, 320 | John Oakey, 3M, Norton
+
+= tiles | Tile layer
+tile-floor | Floor tiles | sq ft | IS 15622 | Size: 600 × 600 mm, 800 × 800 mm, 600 × 1200 mm, 800 × 1600 mm, 1200 × 1200 mm, 300 × 300 mm; Type: Glazed vitrified, Double charged, Full body, Ceramic; Finish: Polished, Matt, Satin, Anti-skid; Thickness: 9 mm, 10 mm | Kajaria, Somany, Johnson, Orientbell, Nitco, Simpolo
+tile-wall | Wall tiles | sq ft | IS 15622 | Size: 300 × 450 mm, 300 × 600 mm, 600 × 1200 mm; Type: Ceramic, Glazed vitrified; Finish: Glossy, Matt | Kajaria, Somany, Johnson, Orientbell, Nitco, Simpolo
+tile-parking | Parking or outdoor tiles | sq ft | IS 15622 | Size: 300 × 300 mm, 400 × 400 mm, 600 × 600 mm; Thickness: 12 mm, 16 mm, 20 mm | Kajaria, Somany, Johnson, Orientbell
+granite | Granite | sq ft | | Thickness: 16 mm, 18 mm, 20 mm; Finish: Polished, Leather, Flamed, Lapotra; Colour: As approved |
+marble | Marble | sq ft | IS 1130 | Thickness: 16 mm, 18 mm, 20 mm; Type: Makrana, Morwad, Italian; Finish: Polished, Honed |
+kota | Kota stone | sq ft | | Size: 22 × 22 inch, 24 × 24 inch; Thickness: 20 mm, 25 mm; Finish: Rough, Polished |
+adhesive | Tile adhesive | bag | IS 15477 | Type: 1, 2, 3, 4; Bag: 20 kg, 30 kg | MYK Laticrete, Roff, Weber, Ardex Endura, UltraTech, Asian Paints
+grout | Tile grout | kg | | Type: Cement, Epoxy; Joint: 2 mm, 3 mm, 5 mm; Colour: As approved | MYK Laticrete, Roff, Weber, Ardex Endura
+spacer | Tile spacers | Nos | | Size: 1 mm, 2 mm, 3 mm, 5 mm |
+white-cement | White cement | kg | IS 8042 | Bag: 1 kg, 5 kg, 50 kg | Birla White, JK
+trim | Tile trim | Rm | | Material: Aluminium, Stainless steel 304, PVC; Size: 10 mm, 12 mm |
+
+= carpenter | Carpenter
+ply-bwp | Plywood, BWP marine | sq ft | IS 710 | Thickness: 6 mm, 9 mm, 12 mm, 16 mm, 19 mm, 25 mm; Sheet: 8 × 4 ft, 7 × 4 ft | Century, Greenply, Archidply, Kitply, Austin
+ply-bwr | Plywood, MR or BWR | sq ft | IS 303 | Grade: BWR, MR; Thickness: 6 mm, 9 mm, 12 mm, 16 mm, 19 mm; Sheet: 8 × 4 ft, 7 × 4 ft | Century, Greenply, Archidply, Kitply, Austin
+blockboard | Blockboard | sq ft | IS 1659 | Grade: BWP, MR; Thickness: 19 mm, 25 mm; Sheet: 8 × 4 ft | Century, Greenply, Archidply
+mdf | MDF or HDHMR | sq ft | IS 12406 | Type: MDF interior, MDF exterior, HDHMR; Thickness: 5.5 mm, 12 mm, 18 mm | Action Tesa, Greenpanel, Century
+laminate | Laminate | sq ft | IS 2046 | Thickness: 0.8 mm, 1 mm; Finish: Matt, Suede, Gloss, Textured; Colour: As approved | Merino, Greenlam, Century, Royale Touche, Virgo
+veneer | Veneer | sq ft | IS 1328 | Thickness: 3.5 mm, 4 mm; Species: Teak, Oak, Walnut | Century, Greenlam, Archidply
+door-flush | Flush door | Nos | IS 2202 (Part 1) | Thickness: 30 mm, 32 mm, 35 mm; Size: 7 × 3 ft, 7 × 2½ ft; Core: Solid | Century, Greenply, Archidply, Kitply
+wood | Timber | cu ft | | Species: Teak, Sal, Neem, Honne; Section: 5 × 3 inch, 4 × 2½ inch |
+hinge | Hinges | Nos | | Type: Soft close 0 crank, Soft close 8 crank, Soft close 16 crank, Butt 4 inch, Butt 5 inch | Hettich, Häfele, Ebco, Godrej, Ozone
+channel | Drawer channels | set | | Length: 300 mm, 400 mm, 450 mm, 500 mm; Type: Telescopic, Soft close, Under mount | Hettich, Häfele, Ebco, Godrej
+lock | Door lock | Nos | | Type: Mortise, Cylindrical, Digital, Night latch; Finish: Satin, Black, Antique | Godrej, Dorset, Yale, Europa, Häfele
+handle | Handles | Nos | | Length: 100 mm, 150 mm, 200 mm, 300 mm; Finish: Satin, Black, Rose gold | Hettich, Häfele, Ebco, Dorset
+glue | Wood adhesive | kg | | Type: PVA, PVA waterproof, Contact | Fevicol, Jivanjor, Araldite
+gypsum | Gypsum board | sq ft | IS 2095 (Part 1) | Thickness: 9.5 mm, 12.5 mm, 15 mm; Type: Regular, Moisture resistant, Fire resistant | Saint-Gobain Gyproc, USG Boral, Sherlock
+ceiling-section | Ceiling sections, GI | Rm | | Type: Perimeter, Intermediate, Ceiling; Thickness: 0.5 mm, 0.55 mm | Saint-Gobain Gyproc, USG Boral
+
+= waterproofing | Waterproofing
+water-integral | Integral waterproofing compound | kg | IS 2645 | Form: Liquid, Powder | Dr. Fixit, Fosroc, Sika, Sunanda, Master Builders
+water-polymer | Polymer-modified coating | kg | | Parts: Two component; Coats: 2, 3 | Dr. Fixit, Fosroc, Sika, Sunanda, MYK Arment
+water-acrylic | Acrylic roof coating | L | | Coats: 2, 3; Colour: White, Grey, Terracotta | Dr. Fixit, Asian Paints, Berger, Sika
+water-pu | PU membrane, liquid | kg | | Parts: Single component, Two component; Thickness: 1 mm, 1.5 mm, 2 mm | Fosroc, Sika, Dr. Fixit, MYK Arment
+water-app | APP membrane | sq m | | Thickness: 3 mm, 4 mm; Surface: Plain, Mineral; Core: Polyester, Fibreglass | STP, Bitumat, Dr. Fixit, Fosroc, Tiki Tar
+water-crystalline | Crystalline coating | kg | | Coats: 1, 2 | Xypex, Penetron, Kryton, Fosroc
+water-mesh | Fibreglass mesh | sq m | | Weight: 45 gsm, 75 gsm, 145 gsm |
+water-grout | Injection grout | kg | | Type: PU, Epoxy, Cement | Fosroc, Sika, Dr. Fixit, MYK Arment
+water-bond | Bonding agent, SBR latex | L | | Pack: 1 L, 5 L, 20 L | Dr. Fixit, Fosroc, Sika, Sunanda
+water-sealant | Joint sealant | Nos | | Type: Polysulphide, PU, Silicone; Pack: 300 ml, 600 ml | Sika, Pidilite, Dow, Fosroc
+water-geotextile | Geotextile | sq m | | Weight: 120 gsm, 150 gsm, 200 gsm | TechFab, Strata
+
+= profiles | Profiles and fabrication
+al-section | Aluminium sections | kg | IS 733 | Series: Sliding 2 track, Sliding 3 track, Casement; Thickness: 1.2 mm, 1.5 mm, 2 mm; Finish: Powder coated, Anodised | Jindal Aluminium, Hindalco, Global Aluminium
+upvc-window | UPVC window profile | Rm | | Series: Sliding, Casement, Fixed; Colour: White, Wood finish, Grey | Fenesta, VEKA, Rehau, Aluplast, Prominance
+glass | Glass | sq ft | | Type: Clear, Toughened, Laminated, Reflective, Frosted; Thickness: 5 mm, 6 mm, 8 mm, 10 mm, 12 mm | Saint-Gobain, Asahi India, Guardian, Modiguard
+ms-section | Mild steel hollow sections | kg | IS 4923 | Section: 25 × 25 mm, 40 × 40 mm, 50 × 25 mm, 50 × 50 mm; Thickness: 1.6 mm, 2 mm, 3 mm | Tata Structura, APL Apollo, Jindal Hissar
+ms-rolled | Rolled steel sections | kg | IS 2062 | Section: Angle, Channel, Joist, Flat; Grade: E250 | SAIL, Vizag Steel, JSW, Jindal
+ss-pipe | Stainless steel pipe | kg | | Grade: 304, 316, 202; Dia: 25 mm, 38 mm, 50 mm; Thickness: 1.2 mm, 1.6 mm | Jindal Stainless
+roof-sheet | Roofing sheet | sq m | | Thickness: 0.45 mm, 0.5 mm; Type: Colour coated, Galvalume, Polycarbonate | Tata BlueScope, JSW, Uttam
+led-profile | LED aluminium profile | Rm | | Type: Surface, Recessed, Corner; Width: 10 mm, 15 mm, 20 mm |

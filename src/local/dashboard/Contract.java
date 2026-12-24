@@ -23,7 +23,7 @@ final class Contract {
     static final class Line {
         Cobit.Item item; BigDecimal quantity;
         Line(Cobit.Item item,BigDecimal quantity) { this.item=item; this.quantity=quantity; }
-        BigDecimal amount() { return quantity==null || item.rate==null?null:quantity.setScale(Cobit.unit(item.unit).decimals,RoundingMode.HALF_UP).multiply(item.rate).setScale(2,RoundingMode.HALF_UP); }
+        BigDecimal amount() { return quantity==null || item.rate==null?null:quantity.setScale(Cobit.unit(item).decimals,RoundingMode.HALF_UP).multiply(item.rate).setScale(2,RoundingMode.HALF_UP); }
     }
     static final class Material {
         final String id; String name,grade; /** Who brings it to the site. */ boolean byClient;
@@ -38,6 +38,7 @@ final class Contract {
     final String id,family; final int version; final long created;
     /** Off the value, in percent; null for none. */
     BigDecimal discount;
+    /** The project code, the same in every version; see SiteBill. */ String code="";
     String type="civil",status="draft",date="",clientId="",from="";
     final Map<String,String> fields=new LinkedHashMap<>();
     final List<Line> lines=new ArrayList<>(); final List<Material> materials=new ArrayList<>(); final List<Clause> clauses=new ArrayList<>();
@@ -72,7 +73,7 @@ final class Contract {
     }
     /** Copies all of `from` but its status, which starts as a draft. */
     void take(Contract from) {
-        type=from.type; discount=from.discount; date=from.date; clientId=from.clientId; this.from=from.from; fields.putAll(from.fields);
+        type=from.type; code=from.code; discount=from.discount; date=from.date; clientId=from.clientId; this.from=from.from; fields.putAll(from.fields);
         lines.clear(); for(Line line:from.lines) lines.add(new Line(line.item.copy(),line.quantity));
         materials.clear(); for(Material one:from.materials) materials.add(new Material(one.id,one.name,one.grade,one.byClient));
         clauses.clear(); for(Clause one:from.clauses) clauses.add(new Clause(one.id,one.title,one.text));
@@ -88,7 +89,7 @@ final class Contract {
         StringBuilder text=new StringBuilder(); char end='\u0000';
         if(level==0) text.append(date).append(end).append(fields);
         if(level==1) text.append(Cobit.percent(discount)).append(end);
-        if(level==1) for(Line line:lines) text.append(line.item.name).append(end).append(line.item.unit).append(end).append(line.item.rate==null?"":Cobit.money(line.item.rate)).append(end).append(line.quantity==null?"":line.quantity.stripTrailingZeros().toPlainString()).append(end);
+        if(level==1) for(Line line:lines) text.append(line.item.name).append(end).append(line.item.unit).append(end).append(line.item.shape.plain()?"":line.item.shape.toString()).append(line.item.rate==null?"":Cobit.money(line.item.rate)).append(end).append(line.quantity==null?"":line.quantity.stripTrailingZeros().toPlainString()).append(end);
         if(level==2) for(Material one:materials) text.append(one.name).append(end).append(one.grade).append(end).append(one.byClient).append(end);
         if(level==3) for(Clause one:clauses) text.append(one.title).append(end).append(one.text).append(end);
         return text.toString();

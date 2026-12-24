@@ -25,12 +25,18 @@ public final class MeasurementTest {
             BigDecimal metres=length(typed,true);
             same(length(Measurement.format(metres,true),true).compareTo(metres),0);
         }
-        same(Measurement.format(length("10",true),false),"3.048");
-        same(Measurement.format(length("3.048",false),true),"10' 0\"");
+        same(Measurement.format(length("10",true),false),"3.05");
+        same(Measurement.format(length("3.05",false),true),"10' 1/16\"");
         for(String bad:new String[]{"abc","10''","1/0\""}) {
             try { length(bad,true); throw new AssertionError("accepted "+bad); }
             catch(IllegalArgumentException | ArithmeticException expected) { }
         }
+        // A calculation in a size box is worked out, and noted in the description.
+        same(length("2+3+(4×3)−6",false).toPlainString(),"11.00"); same(Measurement.format(length("2+3+(4×3)−6",true),true),"11' 0\"");
+        same(Measurement.format(length("2×(10'6\"−1' 3\")+9\"",true),true),"19' 3\""); same(Measurement.format(length("(5' 1/2\"+6\")÷2",true),true),"2' 9 1/4\"");
+        same(Measurement.sum("10'6\""),false); same(Measurement.sum("−1"),false); same(Measurement.sum("3+2"),true);
+        same(Measurement.noted("Wall","Length","2+3+(4×3)−6"),"Wall [Length = 2+3+(4×3)−6]"); same(Measurement.noted("Wall [Length = 2+3] [Height = 1+2]","Length","4×2"),"Wall [Height = 1+2] [Length = 4×2]");
+        same(Measurement.noted("Wall [Length = 2+3]","Length","5"),"Wall"); same(Measurement.noted("","Length","2+3"),"[Length = 2+3]");
         System.out.println("Measurement units, totals and feet-inches passed.");
     }
 
