@@ -76,6 +76,10 @@ The first build makes a signing key, `signing.jks`, which is not committed. Keep
 
 The phone app is laid out for an upright screen. It uses Material components, the PC page the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. Both use the colours of Carbon's Gray 100 theme.
 
+## Licence
+
+COBIT is open source under the [Apache License 2.0](LICENSE). See also [NOTICE](NOTICE).
+
 ## Developer
 
 Developed by [HolagundiWorks](https://github.com/HolagundiWorks).
