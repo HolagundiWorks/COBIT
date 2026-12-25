@@ -6,7 +6,8 @@ The Android screens of COBIT are Material 3 in the colours of IBM's Carbon. The 
 | --- | --- |
 | Spacing | 4 dp grid |
 | Corners of rectangles | 8 dp; round things are true circles, pills fully rounded |
-| Type | Noto Sans, light: 300 for text, 400 for labels, titles and small words, 300 at 18 sp and 200 at 24 sp. Sizes of `Type.java`: 11, 13, 14, 18 and 24 sp |
+| Font | Noto Sans everywhere: screens, PDFs, pictures and the PC page. No other font is added |
+| Type | Light: 300 for text, 400 for labels, titles and small words, 300 at 18 sp and 200 at 24 sp. Sizes of `Type.java`: 11, 13, 14, 18 and 24 sp |
 | Icon | 16 dp |
 | Button | 28 dp tall |
 | Input | 32 dp tall |
@@ -16,15 +17,15 @@ The Android screens of COBIT are Material 3 in the colours of IBM's Carbon. The 
 | Screen edge, between groups | 12 dp |
 | Top bar | 40 dp |
 
-- **Colours** are only in `Tokens.java`, as Carbon's White and Gray 100 themes, with Carbon Blue for actions. `res/values/colors.xml` and `res/values-night/colors.xml` repeat those Android draws with, and `assets/web/index.html` has the same themes as CSS variables.
-- **Theme** is System, Light or Dark, in the settings. The PC page has its own choice at its foot. Changing it keeps what was typed.
+- **Colours** are only in `Tokens.java`, as Carbon's White theme, with Carbon Blue for actions. `res/values/colors.xml` repeats those Android draws with, and `assets/web/index.html` has the same colours as CSS variables.
+- **Theme** is light only, on the phone and on the PC page, whatever the phone or PC is set to. There is no dark theme and no choice of one, as decided on 25 December 2026.
 - **Menu**: five places on a floating bar of frosted glass (`GlassBar.java`). The page runs behind it to the foot of the screen, and a total floats just above it. COBIT's logo stays at the left of the top bar on every page, with the page's name beside it. What is under More stands two in a row.
 - **Order of a menu**: the work first, then whose it is (company or contractor), then how the app looks and works, then the backup, then Use on PC, and About last with the version and the developer (`Maker.java`). In the menu of a document, what changes it comes first, what is made from it next, and Delete last.
 - **Cards and icon buttons** have no background, border or elevation. Dividers and space set things apart, and tables have rules between their rows (`Table.java`).
 - **Icons for words**: an action that `Popup.sign` knows an icon for is shown as that icon alone, with its name on a long press and for a screen reader. Others keep their words, as do the answers to a question.
 - **Measurements** are typed on one screen: a table of the rows so far, then the description, then Nos, L, B and H, then what is being typed over the keys. Letters take the place of the numbers, at the same height, for the description.
 
-`tests/DesignTest.java` checks the contrast of every pair of colours in both themes, that the colour files match the tokens, that no colour or type size is written elsewhere, and that the PC page has its light theme, reduced motion, forced colours and visible focus.
+`tests/DesignTest.java` checks the contrast of every pair of colours, that the colour file matches the tokens, that nothing brings a dark theme or another font, that no colour or type size is written elsewhere, and that the PC page has reduced motion, forced colours and visible focus.
 
 ## Exceptions
 
@@ -32,8 +33,8 @@ The Android screens of COBIT are Material 3 in the colours of IBM's Carbon. The 
 | --- | --- | --- |
 | Kotlin and Jetpack Compose | Java with Material Components (Views) | The app is built without Gradle. Moving it would be a rewrite, with no gain for the person using it. |
 | Carbon's React components on the web | One page written by hand to Carbon's specifications | It comes from the phone and has to work without the internet. |
+| Carbon's IBM Plex Sans | Noto Sans | One font for all the apps, as decided on 25 December 2026. |
 | Carbon icons only | Some icons are drawn in Carbon's style on its 32 unit grid | Carbon's set was not available when they were drawn. Replace them when it is. |
-| Colours follow the theme | PDFs are always dark on white | They are for paper. |
 | Material's touch target of 48 dp | 36 dp | The layout is ultra compact, as asked. Small targets are harder to hit for some people. |
 | Buttons 28 dp tall | Keys of the calculator and keyboards are taller | They are typed on. |
 | Flat surfaces | The menu is frosted glass | It floats over the page. Before Android 12 it is a plain fill. |

@@ -23,7 +23,6 @@ import com.google.android.material.snackbar.Snackbar;
 /** Material 3 in the colours of Carbon, ultra compact: its roles, shapes, states and sizes. */
 final class Md {
     /** Set by `use` before a screen is built. A view reads them when it is made, so keep none in a static constant. */
-    static boolean dark;
     static int SURFACE, CONTAINER, CONTAINER_HIGH, CONTAINER_HIGHEST, ON_SURFACE, ON_SURFACE_VARIANT, OUTLINE, OUTLINE_VARIANT, BORDER_STRONG;
     /** Links and what is chosen; the fill of a filled button and its text; the fill behind a chosen item. */
     static int PRIMARY, action, onAction, PRIMARY_CONTAINER, FOCUS;
@@ -31,10 +30,10 @@ final class Md {
     /** For words. The icons of a warning take SUPPORT_WARNING, too light to read on white. */
     static int ERROR, SUCCESS, WARNING, CAUTION, SUPPORT_WARNING, NOTICE;
     static int PRESS;
-    static { use(Tokens.DARK); }
+    static { use(Tokens.LIGHT); }
 
-    static void use(Tokens on) {
-        dark=on.dark; SURFACE=on.background; CONTAINER=on.layer; CONTAINER_HIGH=on.field; CONTAINER_HIGHEST=on.field; ON_SURFACE=on.text; ON_SURFACE_VARIANT=on.textSecondary; OUTLINE=on.textSecondary;
+    private static void use(Tokens on) {
+        SURFACE=on.background; CONTAINER=on.layer; CONTAINER_HIGH=on.field; CONTAINER_HIGHEST=on.field; ON_SURFACE=on.text; ON_SURFACE_VARIANT=on.textSecondary; OUTLINE=on.textSecondary;
         OUTLINE_VARIANT=on.border; BORDER_STRONG=on.borderStrong; PRIMARY=on.link; action=on.action; onAction=on.textOnColor; PRIMARY_CONTAINER=on.highlight; FOCUS=on.focus;
         SECONDARY_CONTAINER=on.highlight; KEY=on.raised; ON_SECONDARY_CONTAINER=on.text; TERTIARY=on.accent; TERTIARY_CONTAINER=on.accentFill;
         ERROR=on.error; SUCCESS=on.successText; WARNING=on.warningText; CAUTION=on.cautionText; SUPPORT_WARNING=on.warning; NOTICE=on.noticeFill; PRESS=on.press;
@@ -90,15 +89,8 @@ final class Md {
         if(view instanceof android.view.ViewGroup) for(int i=0;i<((android.view.ViewGroup)view).getChildCount();i++) face(((android.view.ViewGroup)view).getChildAt(i),weight);
     }
 
-    /** IBM Plex Sans at this weight, for what is printed: the PDFs keep the face of the paper. */
-    static Typeface print(int weight) {
-        Typeface font=FONTS.get(-weight);
-        if(font==null) {
-            font=new Typeface.Builder(assets,"IBMPlexSans.ttf").setFontVariationSettings("'wght' "+weight).setWeight(weight).build();
-            FONTS.put(-weight,font);
-        }
-        return font;
-    }
+    /** At its true weight, for what is printed: paper takes a bold that the screens do without. */
+    static Typeface print(int weight) { return weigh(weight); }
 
     static GradientDrawable shape(Context context,int color) { return shape(context,color,CORNER); }
     static GradientDrawable shape(Context context,int color,float corner) {

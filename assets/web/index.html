@@ -6,32 +6,21 @@
 <title>COBIT · Contractor Billing Tool</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='16' fill='%23002d9c'/%3E%3Cg transform='translate(17 14)scale(.56)'%3E%3Cpath fill='%23f4f4f4' d='M88 40.5H43.25A43.25 43.25 0 0 0 43.25 127H88V113H43.25A29.25 29.25 0 0 1 43.25 54.5H88Z'/%3E%3Cpath fill='%2378a9ff' d='M73.6 0H133.6V52.5H121.2V12.5H73.6Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
-/* Carbon Design System v11, White and Gray 100 themes: the tokens, type scale, 2x grid and components, written out here as the page has to work without the internet. Corners are 4px, as in the phone app. */
-@font-face{font-family:"IBM Plex Sans";src:url(/font.ttf);font-weight:100 700}
-:root{color-scheme:dark;--background:#161616;--background-hover:#8d8d8d29;--background-active:#8d8d8d66;--background-brand:#0f62fe;
---layer:#262626;--layer-hover:#333;--layer-active:#525252;--layer-selected:#393939;--layer-accent:#393939;--layer-accent-hover:#474747;--layer-2:#393939;--layer-2-hover:#474747;
---field:#262626;--field-hover:#333;--field-2:#393939;--border-subtle:#393939;--border-subtle-2:#525252;--border-strong:#6f6f6f;--border-inverse:#f4f4f4;--border-interactive:#4589ff;
---text:#f4f4f4;--text-2:#c6c6c6;--text-inverse:#161616;--helper:#a8a8a8;--text-error:#ff8389;--text-disabled:#f4f4f440;--icon-2:#c6c6c6;
---link:#78a9ff;--link-hover:#a6c8ff;--primary:#0f62fe;--primary-hover:#0050e6;--primary-active:#002d9c;--secondary:#6f6f6f;--secondary-hover:#5e5e5e;--secondary-active:#393939;--danger:#da1e28;--danger-hover:#b81921;--danger-active:#750e13;
---error:#fa4d56;--success:#42be65;--warning:#f1c21b;--info:#4589ff;--focus:#fff;--focus-inset:#161616;--overlay:#000000a6;--radius:0;
---placeholder:#8d8d8d;--text-warning:#f1c21b;--text-success:#42be65;--tertiary:#fff;--off:#8d8d8d4d;--on-off:#ffffff40;--mark:#302400;--sun:#f1c21b;--teal:#3ddbd9;
---red:#a2191f;--on-red:#ffd7d9;--grey:#525252;--on-grey:#f4f4f4;--blue:#0043ce;--on-blue:#d0e2ff;--green:#0e6027;--on-green:#a7f0ba;--yellow:#684e00;--on-yellow:#fddc69;--orange:#8a3800;--on-orange:#ffd9be;
---chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23f4f4f4'%3E%3Cpath d='M8 11L3 6l.7-.7L8 9.6l4.3-4.3.7.7z'/%3E%3C/svg%3E");
---tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23161616' stroke-width='2'%3E%3Cpath d='M3.5 8.2l3 3 6-6.2'/%3E%3C/svg%3E");
---wrong:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fa4d56'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zM7.45 4h1.1v5h-1.1zM8 12a.75.75 0 110-1.5.75.75 0 010 1.5z'/%3E%3C/svg%3E")}
-/* White theme */
-:root[data-theme=light]{color-scheme:light;--background:#fff;--background-hover:#8d8d8d1f;--background-active:#8d8d8d80;
+/* Carbon Design System v11, White theme: the tokens, type scale, 2x grid and components, written out here as the page has to work without the internet. Corners are 4px, as in the phone app. */
+@font-face{font-family:"Noto Sans";src:url(/noto-sans.ttf);font-weight:100 900}
+:root{color-scheme:light;--background:#fff;--background-hover:#8d8d8d1f;--background-active:#8d8d8d80;--background-brand:#0f62fe;
 --layer:#f4f4f4;--layer-hover:#e8e8e8;--layer-active:#c6c6c6;--layer-selected:#e0e0e0;--layer-accent:#e0e0e0;--layer-accent-hover:#d1d1d1;--layer-2:#fff;--layer-2-hover:#e8e8e8;
 --field:#f4f4f4;--field-hover:#e8e8e8;--field-2:#fff;--border-subtle:#e0e0e0;--border-subtle-2:#c6c6c6;--border-strong:#8d8d8d;--border-inverse:#161616;--border-interactive:#0f62fe;
 --text:#161616;--text-2:#525252;--text-inverse:#fff;--helper:#6f6f6f;--text-error:#da1e28;--text-disabled:#16161640;--icon-2:#525252;
---link:#0f62fe;--link-hover:#0043ce;--secondary:#393939;--secondary-hover:#474747;--secondary-active:#6f6f6f;--error:#da1e28;--success:#24a148;--info:#0043ce;--focus:#0f62fe;--focus-inset:#fff;--overlay:#16161680;
+--link:#0f62fe;--link-hover:#0043ce;--primary:#0f62fe;--primary-hover:#0050e6;--primary-active:#002d9c;--secondary:#393939;--secondary-hover:#474747;--secondary-active:#6f6f6f;--danger:#da1e28;--danger-hover:#b81921;--danger-active:#750e13;
+--error:#da1e28;--success:#24a148;--warning:#f1c21b;--info:#0043ce;--focus:#0f62fe;--focus-inset:#fff;--overlay:#16161680;--radius:0;
 --placeholder:#6f6f6f;--text-warning:#684e00;--text-success:#0e6027;--tertiary:#0f62fe;--off:#c6c6c6;--on-off:#6f6f6f;--mark:#fcf4d6;--sun:#8e6a00;--teal:#007d79;
 --red:#ffd7d9;--on-red:#a2191f;--grey:#e0e0e0;--on-grey:#161616;--blue:#d0e2ff;--on-blue:#0043ce;--green:#a7f0ba;--on-green:#0e6027;--yellow:#fddc69;--on-yellow:#684e00;--orange:#ffd9be;--on-orange:#8a3800;
 --chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23161616'%3E%3Cpath d='M8 11L3 6l.7-.7L8 9.6l4.3-4.3.7.7z'/%3E%3C/svg%3E");
 --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2'%3E%3Cpath d='M3.5 8.2l3 3 6-6.2'/%3E%3C/svg%3E");
 --wrong:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23da1e28'%3E%3Cpath d='M8 1a7 7 0 100 14A7 7 0 008 1zM7.45 4h1.1v5h-1.1zM8 12a.75.75 0 110-1.5.75.75 0 010 1.5z'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}
-body{margin:0;background:var(--background);color:var(--text);font:400 14px/18px "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.16px}
+body{margin:0;background:var(--background);color:var(--text);font:400 14px/18px "Noto Sans",system-ui,sans-serif;letter-spacing:.16px}
 button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
 h1,h2,p{margin:0} h1,h2{font-size:20px;line-height:28px;font-weight:400;letter-spacing:0;overflow-wrap:anywhere} p{color:var(--text-2)}
 svg.i{width:16px;height:16px;fill:currentColor;flex:none}
@@ -148,16 +137,11 @@ tr.mark>td{background:var(--mark);border-top-color:var(--mark)} tr.gone input{te
 @media(max-width:900px){.sheet table{min-width:760px} header .logo{margin-right:8px} #nav button{padding:0 10px}}
 @media(max-width:671px){.list table{min-width:760px} .pages label,.pages>span.of{display:none} .pages>span{margin-right:auto} #status{padding:0 12px} .toolbar{flex-wrap:wrap} .toolbar>.search{flex:1 1 100%;min-height:40px} .toolbar .inline{flex-wrap:wrap;min-width:0} .toolbar .inline select{max-width:none} .tile{flex-wrap:wrap} .tile .off+div{min-width:0} .setting{flex-wrap:wrap} #status:not(.bad){font-size:0;gap:0} #status.bad{white-space:nowrap} header{padding-left:8px} main{padding:16px 8px 24px} .head>div:first-child{min-width:100%} dialog footer .btn{padding-right:15px;white-space:normal}}
 body>footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;max-width:1312px;margin:0 auto;padding:0 16px 24px}
-#theme{display:inline-flex;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--text-2)} #theme select{width:auto;height:32px;font-size:12px}
 .crumbs button,tr.open td>button.name{min-height:24px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 @media(forced-colors:active){.btn,.tag,.tile,.card,.menu,.switch button{border:1px solid ButtonBorder} #nav button[aria-current]::after,.bar i{background:Highlight} svg.i,.note>svg{fill:CanvasText} .switch button[aria-pressed=true],input[type=checkbox]:checked{forced-color-adjust:none;background-color:Highlight;color:HighlightText}}
 </style>
 <script>
-/* The theme before anything is drawn: the computer's own, or the one chosen at the foot of the page. */
-const themes={now:localStorage.theme||'system',set(to){this.now=to;localStorage.theme=to;this.draw()},draw(){document.documentElement.dataset.theme=this.now==='system'?(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'):this.now}};
-themes.draw();matchMedia('(prefers-color-scheme:light)').addEventListener('change',()=>themes.draw());
-addEventListener('DOMContentLoaded',()=>{const pick=document.querySelector('#theme select');pick.value=themes.now;pick.onchange=()=>themes.set(pick.value)});
 </script>
 </head>
 <body>
@@ -168,7 +152,7 @@ addEventListener('DOMContentLoaded',()=>{const pick=document.querySelector('#the
 </header>
 <main id="page" tabindex="-1" style="outline:0"></main>
 <datalist id="clients"></datalist>
-<footer><div id="about"></div><label id="theme">Theme <select><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></footer>
+<footer><div id="about"></div></footer>
 <div id="toast"></div>
 <dialog id="ask"></dialog>
 <script>

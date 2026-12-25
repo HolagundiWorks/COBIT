@@ -157,7 +157,7 @@ final class CobitWeb {
         if(mark>=0) { query=path.substring(mark+1); path=path.substring(0,mark); }
         if(first[0].equals("GET")) {
             if(path.equals("/")) return asset("web/index.html","text/html; charset=utf-8",false);
-            if(path.equals("/font.ttf")) return asset("IBMPlexSans.ttf","font/ttf",true);
+            if(path.equals("/noto-sans.ttf")) return asset(Md.FACE,"font/ttf",true);
         }
         boolean known=false;
         for(String cookie:headers.getOrDefault("cookie","").split(";")) known|=MessageDigest.isEqual(cookie.trim().getBytes(StandardCharsets.UTF_8),("cobit="+secret).getBytes(StandardCharsets.UTF_8));

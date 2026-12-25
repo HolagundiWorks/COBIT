@@ -245,7 +245,6 @@ final class CobitView extends LinearLayout {
 
     private void showSettings() {
         LinearLayout body=column(); int count=store.terms().size(); boolean daily=DailyBackup.on(activity),connected=DailyBackup.connected(activity);
-        LinearLayout looks=column(); looks.setPadding(dp(Md.PAD),dp(12),dp(Md.PAD),dp(12)); TextView look=label("Theme",Type.HEADER,Md.ON_SURFACE,500); look.setPadding(0,0,0,dp(8)); looks.addView(look); looks.addView(Popup.theme(activity,()->{ }),new LayoutParams(-1,dp(Md.TOUCH))); body.addView(looks);
         setting(body,"Measurements","For every bill and estimate not finalised",false,either("Metric","Imperial",store.imperial(),store::setImperial));
         setting(body,"Quotation terms",count==0?"None":count+(count==1?" term":" terms"),false,action("Edit",Md.PRIMARY,this::terms));
         setting(body,"Daily backup",DailyBackup.about(activity,false),DailyBackup.wrong(activity,false),toggle("Daily backup",daily,on->DailyBackup.turn(activity,on)));

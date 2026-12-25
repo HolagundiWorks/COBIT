@@ -13,7 +13,7 @@ public final class CobitActivity extends AppCompatActivity {
     private CobitView cobit;
 
     @Override protected void onCreate(Bundle state) {
-        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); edges();
+        Look.before(); super.onCreate(state); Md.init(this); Look.apply(this); edges();
         cobit=new CobitView(this);
         FrameLayout screen=new FrameLayout(this); screen.setBackgroundColor(Md.SURFACE); FrameLayout.LayoutParams page=new FrameLayout.LayoutParams(-1,-1); page.topMargin=above; screen.addView(cobit,page);
         FrameLayout.LayoutParams foot=new FrameLayout.LayoutParams(-1,dp(Popup.BAR),Gravity.BOTTOM); foot.setMargins(dp(Md.GAP),0,dp(Md.GAP),dp(Md.edge)); screen.addView(cobit.navigation(),foot);
@@ -34,8 +34,6 @@ public final class CobitActivity extends AppCompatActivity {
     private int system(String name) { int id=getResources().getIdentifier(name,"dimen","android"); return id==0?0:getResources().getDimensionPixelSize(id); }
     private int dp(float value) { return Math.round(value*getResources().getDisplayMetrics().density); }
 
-    @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); Look.follow(this); }
-    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); Look.follow(this); }
     @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); state.putString("place",cobit.kept()); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); opened(intent); }
     /** A file that another app opened with COBIT or shared to it. */

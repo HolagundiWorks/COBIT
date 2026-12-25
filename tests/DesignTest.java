@@ -12,25 +12,23 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Holds the app to its design standard, Material 3 in Carbon's colours: readable in both themes, one scale of type, corners and spacing, and no colour or size written down outside it. */
+/** Holds the app to its design standard, Material 3 in Carbon's colours: readable in its one light theme, one scale of type, corners and spacing, and no colour or size written down outside it. */
 public final class DesignTest {
     private static final List<String> wrong=new ArrayList<>();
     private static int checks;
 
     public static void main(String[] none) throws Exception {
-        for(Tokens theme:new Tokens[]{Tokens.LIGHT,Tokens.DARK}) {
-            String name=theme==Tokens.LIGHT?"light ":"dark ";
-            for(int behind:new int[]{theme.background,theme.layer,theme.field}) {
-                reads(name+"text",theme.text,behind,4.5); reads(name+"secondary text",theme.textSecondary,behind,4.5);
-            }
-            for(int behind:new int[]{theme.background,theme.layer}) {
-                reads(name+"link",theme.link,behind,4.5); reads(name+"accent",theme.accent,behind,4.5); reads(name+"error",theme.error,behind,4.3); reads(name+"success",theme.successText,behind,4.5);
-                reads(name+"warning",theme.warningText,behind,4.5); reads(name+"caution",theme.cautionText,behind,4.5); reads(name+"focus",theme.focus,behind,3);
-            }
-            reads(name+"field edge",theme.borderStrong,theme.background,3); reads(name+"selected",theme.text,theme.highlight,4.5); reads(name+"text on raised",theme.text,theme.raised,4.5);
-            reads(name+"notice",theme.text,theme.noticeFill,4.5); reads(name+"primary button",theme.textOnColor,theme.action,4.5); reads(name+"accent fill",theme.text,theme.accentFill,4.5);
-            colours(theme,theme==Tokens.LIGHT?"res/values/colors.xml":"res/values-night/colors.xml");
+        Tokens theme=Tokens.LIGHT;
+        for(int behind:new int[]{theme.background,theme.layer,theme.field}) {
+            reads("text",theme.text,behind,4.5); reads("secondary text",theme.textSecondary,behind,4.5);
         }
+        for(int behind:new int[]{theme.background,theme.layer}) {
+            reads("link",theme.link,behind,4.5); reads("accent",theme.accent,behind,4.5); reads("error",theme.error,behind,4.3); reads("success",theme.successText,behind,4.5);
+            reads("warning",theme.warningText,behind,4.5); reads("caution",theme.cautionText,behind,4.5); reads("focus",theme.focus,behind,3);
+        }
+        reads("field edge",theme.borderStrong,theme.background,3); reads("selected",theme.text,theme.highlight,4.5); reads("text on raised",theme.text,theme.raised,4.5);
+        reads("notice",theme.text,theme.noticeFill,4.5); reads("primary button",theme.textOnColor,theme.action,4.5); reads("accent fill",theme.text,theme.accentFill,4.5);
+        colours(theme,"res/values/colors.xml");
         List<Path> roots=new ArrayList<>(); for(String root:new String[]{"src","apps"}) if(Files.isDirectory(Paths.get(root))) roots.add(Paths.get(root));
         for(Path root:roots) for(Path file:files(root,".java")) if(!file.endsWith("Tokens.java")) {
             find(file,"0x[0-9a-fA-F]{8}\\b(?!L)","a colour that is not a token",".*(?:& ?0x|0x[0-9a-f]+ ?&|>>>|hash|serial).*");
@@ -42,6 +40,11 @@ public final class DesignTest {
         Path from=Paths.get("src/local/dashboard"); String type=read(from.resolve("Type.java")).replace(" ",""),shape=read(from.resolve("Md.java")).replace(" ","");
         for(String need:new String[]{"CAPTION=11","BODY=13","HEADER=13","TITLE=14","HEADLINE=18","DISPLAY=24"}) { checks++; if(!type.contains(need)) wrong.add("Type.java: "+need+" is missing"); }
         for(String need:new String[]{"CORNER=8;","ICON=16,BUTTON=28,INPUT=32,TOUCH=36,","NotoSans.ttf"}) { checks++; if(!shape.contains(need)) wrong.add("Md.java: "+need+" is missing"); }
+        // Light only.
+        checks++; if(Files.exists(Paths.get("res/values-night"))) wrong.add("res/values-night is a dark theme");
+        for(Path root:roots) for(Path file:files(root,".java")) find(file,"MODE_NIGHT_(?:YES|FOLLOW_SYSTEM|AUTO)|DayNight|UI_MODE_NIGHT","a theme other than light",null);
+        // One font, on the screens, in the PDFs and on the PC page.
+        for(Path root:roots) for(Path file:files(root,".java")) find(file,"IBMPlex|Typeface\\.(?:SANS_SERIF|SERIF|MONOSPACE|DEFAULT)|createFromAsset","a font other than Noto Sans",null);
         for(String page:new String[]{"assets/web.html","assets/web/index.html"}) if(Files.exists(Paths.get(page))) page(Paths.get(page));
         if(!wrong.isEmpty()) { wrong.forEach(System.err::println); System.err.println(wrong.size()+" of "+checks+" design checks failed"); System.exit(1); }
         System.out.println(checks+" design checks passed, tokens "+Tokens.VERSION);
@@ -59,7 +62,7 @@ public final class DesignTest {
         for(int i=0;i<names.length;i++) { checks++; String expected=String.format("<color name=\"%s\">#%06X</color>",names[i],tokens[i]&0xffffff); if(!text.contains(expected)) wrong.add(file+": expected "+expected); }
     }
 
-    /** The PC's page: no colour outside its two themes, and it answers to the settings for motion and contrast. */
+    /** The PC's page: no colour outside its theme, and it answers to the settings for motion and contrast. */
     private static void page(Path file) throws Exception {
         String[] lines=read(file).split("\n"); boolean theme=false;
         for(int i=0;i<lines.length;i++) {
@@ -68,7 +71,7 @@ public final class DesignTest {
                 while(found.find()) if(!Arrays.asList("#fff","#0003","#0000004d").contains(found.group()) && !lines[i].contains("66;border-left")) wrong.add(file+":"+(i+1)+" "+found.group()+" is a colour that is not a token"); }
             if(theme && lines[i].endsWith("}")) theme=false;
         }
-        for(String need:new String[]{"data-theme=light","prefers-reduced-motion","forced-colors","focus-visible","prefers-color-scheme","--radius:0","class=\"skip\""}) { checks++; if(!read(file).contains(need)) wrong.add(file+": "+need+" is missing"); }
+        for(String need:new String[]{"font-family:\"Noto Sans\"","color-scheme:light","prefers-reduced-motion","forced-colors","focus-visible","--radius:0","class=\"skip\""}) { checks++; if(!read(file).contains(need)) wrong.add(file+": "+need+" is missing"); }
     }
 
     private static void find(Path file,String pattern,String why,String allowed) throws Exception {

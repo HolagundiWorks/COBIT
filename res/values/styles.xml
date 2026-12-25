@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The colours are in colors.xml, light in values and dark in values-night, and are those of Tokens.java. -->
-    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- The one theme is light. Its colours are in colors.xml and are those of Tokens.java. -->
+    <style name="AppTheme" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/link</item>
         <item name="colorOnPrimary">@color/background</item>
         <item name="colorPrimaryContainer">@color/highlight</item>

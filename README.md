@@ -74,7 +74,7 @@ The first build makes a signing key, `signing.jks`, which is not committed. Keep
 
 ## Design
 
-The phone app is laid out for an upright screen. The PC page follows the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. The app is Material 3 in Carbon's colours. Both come in a light and a dark theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
+The phone app is laid out for an upright screen. The PC page follows the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. The app is Material 3 in Carbon's colours. Both have one light theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
 
 ## Licence
 
@@ -86,7 +86,7 @@ Developed by Holagundi Works, [office@hcworks.in](mailto:office@hcworks.in). Sou
 
 ## Third-party assets
 
-- [Noto Sans](assets/NotoSans-LICENSE.txt), [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt) and [IBM Plex Mono](assets/IBMPlexMono-LICENSE.txt), SIL Open Font License
+- [Noto Sans](assets/NotoSans-LICENSE.txt), SIL Open Font License
 - [Material Symbols](assets/MaterialSymbols-LICENSE.md) and [Carbon icons](assets/Carbon-Icons-LICENSE.txt), Apache 2.0
 - The libraries in `libs.txt`, mostly Apache 2.0
 - The calculation rules in `ArchiCalc.java` are ported from [Archi-Calc](https://github.com/HolagundiWorks/Archi-Calc), Apache 2.0
