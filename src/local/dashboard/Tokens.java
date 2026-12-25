@@ -1,7 +1,7 @@
 package local.dashboard;
 
 /**
- * The design tokens of the AORMS Universal Design Standard, on IBM Carbon's palette. Every colour on a screen comes from
+ * The design tokens all the apps share, on IBM Carbon's palette. Every colour on a screen comes from
  * here, through the roles in Md. The same class is in ARLU, ARTO, COBIT and ACAL, so change it in all of them.
  */
 final class Tokens {
