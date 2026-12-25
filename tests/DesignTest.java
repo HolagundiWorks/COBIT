@@ -71,7 +71,7 @@ public final class DesignTest {
                 while(found.find()) if(!Arrays.asList("#fff","#0003","#0000004d").contains(found.group()) && !lines[i].contains("66;border-left")) wrong.add(file+":"+(i+1)+" "+found.group()+" is a colour that is not a token"); }
             if(theme && lines[i].endsWith("}")) theme=false;
         }
-        for(String need:new String[]{"font-family:\"Noto Sans\"","color-scheme:light","prefers-reduced-motion","forced-colors","focus-visible","--radius:0","class=\"skip\""}) { checks++; if(!read(file).contains(need)) wrong.add(file+": "+need+" is missing"); }
+        for(String need:new String[]{"font-family:\"Noto Sans\"","color-scheme:light","prefers-reduced-motion","forced-colors","focus-visible","--radius:0","class=\"skip\"","font:400 13px/18px","align-items:center;height:40px;","gap:12px;height:28px;","input,select{width:100%;height:28px;","td{height:28px;"}) { checks++; if(!read(file).contains(need)) wrong.add(file+": "+need+" is missing"); }
     }
 
     private static void find(Path file,String pattern,String why,String allowed) throws Exception {
