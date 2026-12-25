@@ -387,7 +387,7 @@ final class BillPdf {
     }
     private static TextPaint paint(float size,boolean bold,int color) {
         TextPaint paint=new TextPaint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG|Paint.LINEAR_TEXT_FLAG);
-        paint.setColor(color); paint.setTextSize(size); paint.setTypeface(Md.font(bold?700:400));
+        paint.setColor(color); paint.setTextSize(size); paint.setTypeface(Md.print(bold?700:400));
         return paint;
     }
 }

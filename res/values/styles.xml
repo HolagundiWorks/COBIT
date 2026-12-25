@@ -6,7 +6,7 @@
         <item name="colorOnPrimary">@color/background</item>
         <item name="colorPrimaryContainer">@color/highlight</item>
         <item name="colorOnPrimaryContainer">@color/text</item>
-        <item name="colorSecondaryContainer">@color/raised</item>
+        <item name="colorSecondaryContainer">@color/highlight</item>
         <item name="colorOnSecondaryContainer">@color/text</item>
         <item name="colorSurface">@color/background</item>
         <item name="colorOnSurface">@color/text</item>
@@ -20,14 +20,5 @@
         <item name="android:colorBackground">@color/background</item>
         <item name="android:windowSplashScreenBackground">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
-        <item name="shapeAppearanceCornerExtraSmall">@style/Corner</item>
-        <item name="shapeAppearanceCornerSmall">@style/Corner</item>
-        <item name="shapeAppearanceCornerMedium">@style/Corner</item>
-        <item name="shapeAppearanceCornerLarge">@style/Corner</item>
-        <item name="shapeAppearanceCornerExtraLarge">@style/Corner</item>
-    </style>
-    <style name="Corner">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">0dp</item>
     </style>
 </resources>

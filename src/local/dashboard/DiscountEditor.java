@@ -32,27 +32,27 @@ final class DiscountEditor {
         Dialog dialog=MeasureEditor.screen(activity);
         LinearLayout screen=column(); screen.setBackgroundColor(Md.SURFACE);
         screen.setPadding(dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
-        LinearLayout left=column(); left.setPadding(dp(Md.PAD),dp(Md.PAD),dp(Md.PAD),dp(4)); left.setBackground(Md.shape(activity,Md.CONTAINER));
-        line(left,"Amount",before,38,false); line(left,"Discount",percent,52,true); line(left,"Less",less,38,false); line(left,"After discount, before taxes",after,48,false);
+        LinearLayout left=column(); left.setPadding(0,0,0,dp(4));
+        line(left,"Amount",before,38,false); line(left,"Discount",percent,48,true); line(left,"Less",less,38,false); line(left,"After discount, before taxes",after,48,false);
         left.addView(new android.view.View(activity),new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout actions=new LinearLayout(activity);
         actions.addView(action("No discount",Md.ON_SURFACE_VARIANT,()->{ dialog.dismiss(); save.accept(""); }),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Close",Md.ON_SURFACE_VARIANT,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
         actions.addView(action("Save",Md.PRIMARY,()->{ dialog.dismiss(); save.accept(typed); }),new LinearLayout.LayoutParams(0,-1,1));
-        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(48)));
+        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(Md.TOUCH)));
         screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout keys=column();
         for(String[] row:new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0",".","⌫"}}) {
             LinearLayout three=new LinearLayout(activity);
             for(String name:row) {
-                TextView key=Md.button(activity,name.equals("⌫")?Md.SECONDARY_CONTAINER:Md.CONTAINER_HIGH,Md.ON_SURFACE);
-                key.setText(name); key.setTextSize(Type.HEADLINE); key.setTypeface(Md.font(400)); key.setIncludeFontPadding(false); if(name.equals("⌫")) key.setContentDescription("Delete");
+                TextView key=Md.button(activity,name.equals("⌫")?Md.KEY:Md.CONTAINER_HIGH,Md.ON_SURFACE);
+                key.setText(name); key.setTextSize(Type.HEADLINE); Md.face(key,400); key.setIncludeFontPadding(false); if(name.equals("⌫")) key.setContentDescription("Delete");
                 key.setOnClickListener(v->{ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); press(name); });
                 three.addView(Md.framed(key),new LinearLayout.LayoutParams(0,-1,1));
             }
             keys.addView(three,new LinearLayout.LayoutParams(-1,0,1));
         }
-        LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,Math.min(dp(240),activity.getResources().getDisplayMetrics().heightPixels*45/100)); foot.setMargins(0,dp(6),0,0);
+        LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,Math.min(dp(240),activity.getResources().getDisplayMetrics().heightPixels*45/100)); foot.setMargins(0,dp(4),0,0);
         screen.addView(keys,foot);
         dialog.setContentView(screen); show(); dialog.show();
     }
@@ -70,18 +70,19 @@ final class DiscountEditor {
     }
 
     private void line(LinearLayout to,String name,TextView value,int height,boolean entry) {
-        LinearLayout line=new LinearLayout(activity); line.setPadding(dp(10),0,dp(10),0);
-        if(entry) { GradientDrawable shape=Md.shape(activity,Md.CONTAINER_HIGH); shape.setStroke(dp(2),Md.PRIMARY); line.setBackground(shape); }
+        LinearLayout line=new LinearLayout(activity); line.setPadding(entry?dp(Md.INSET):0,0,entry?dp(Md.INSET):0,0);
+        if(entry) line.setBackground(Md.input(activity,true,false));
         TextView head=label(Type.BODY,Md.ON_SURFACE_VARIANT,500); head.setText(name); line.addView(head,new LinearLayout.LayoutParams(0,-1,1));
         value.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); line.addView(value,new LinearLayout.LayoutParams(-2,-1));
         to.addView(line,new LinearLayout.LayoutParams(-1,dp(height)));
     }
     private TextView action(String value,int color,Runnable click) {
-        TextView text=Md.button(activity,0,color); text.setText(value); text.setTextSize(Type.BODY); text.setTypeface(Md.font(600)); text.setOnClickListener(v->click.run());
+        TextView sign=Popup.sign(activity,value,color,click); if(sign!=null) return sign;
+        TextView text=Md.button(activity,0,color); text.setText(value); text.setTextSize(Type.BODY); Md.face(text,600); text.setOnClickListener(v->click.run());
         return text;
     }
     private TextView label(float size,int color,int weight) {
-        TextView text=new TextView(activity); text.setTextSize(size); text.setTextColor(color); text.setTypeface(Md.font(weight));
+        TextView text=new TextView(activity); text.setTextSize(size); text.setTextColor(color); Md.face(text,weight);
         text.setGravity(Gravity.CENTER_VERTICAL); text.setIncludeFontPadding(false); text.setMaxLines(1);
         return text;
     }

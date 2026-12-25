@@ -20,7 +20,7 @@ final class ClientPages {
 
     void list(LinearLayout body) {
         List<Client> clients=store.clients();
-        if(clients.isEmpty()) view.none(body,"No clients yet. Add one and choose them for a bill, an estimate, a contract or a quotation.");
+        if(clients.isEmpty()) body.addView(Popup.empty(view.activity,"ic_person","No clients yet","Add one and choose them for a bill, an estimate, a contract or a quotation."));
         for(Client client:clients) view.line(body,client.name(),reach(client),"","",()->{ open=client.id; view.refresh(); });
     }
     private static String reach(Client client) {
@@ -34,9 +34,9 @@ final class ClientPages {
         Client client=open==null?null:store.client(open);
         if(client==null) { open=null; return false; }
         LinearLayout header=view.heading(client.name(),reach(client),()->edit(client.id,null));
-        header.addView(view.action("Edit",Md.PRIMARY,()->edit(client.id,null)),new LayoutParams(-2,view.dp(48)));
+        header.addView(view.action("Edit",Md.PRIMARY,()->edit(client.id,null)),new LayoutParams(-2,view.dp(Md.TOUCH)));
         header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(client.name(),new String[]{"Edit details","Delete client"},()->edit(client.id,null),
-            ()->Popup.confirm(view.activity,"Delete this client?","Their bills, estimates and contracts stay, with the name on them.","Keep","Delete",()->{ open=null; store.deleteClient(client.id); }))),new LayoutParams(view.dp(48),view.dp(48)));
+            ()->Popup.confirm(view.activity,"Delete this client?","Their bills, estimates and contracts stay, with the name on them.","Keep","Delete",()->{ open=null; store.deleteClient(client.id); }))),new LayoutParams(view.dp(Md.TOUCH),view.dp(Md.TOUCH)));
         LinearLayout body=view.column();
         for(Cobit.Book book:store.books()) if(book.clientId.equals(client.id)) {
             Cobit.Total total=Cobit.total(book);

@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Holds the app to the AORMS design standard: readable colours in both themes, and no colour or size written down outside the tokens. */
+/** Holds the app to its design standard, Material 3 in Carbon's colours: readable in both themes, one scale of type, corners and spacing, and no colour or size written down outside it. */
 public final class DesignTest {
     private static final List<String> wrong=new ArrayList<>();
     private static int checks;
@@ -36,8 +36,12 @@ public final class DesignTest {
             find(file,"0x[0-9a-fA-F]{8}\\b(?!L)","a colour that is not a token",".*(?:& ?0x|0x[0-9a-f]+ ?&|>>>|hash|serial).*");
             find(file,"[\"']#[0-9a-fA-F]{6}\\b","a colour that is not a token",null);
             find(file,"setTextSize\\((?:android\\.util\\.TypedValue\\.COMPLEX_UNIT_SP,)?[0-9]+f?\\)","a type size that is not in the scale",null);
-            find(file,"setCornerRadius\\(dp\\([1-9]","a corner that is not square",null);
+            find(file,"setCornerRadius\\(dp\\([1-9]","a corner that is not in the shape scale",null);
         }
+        // The same numbers in every one of the apps.
+        Path from=Paths.get("src/local/dashboard"); String type=read(from.resolve("Type.java")).replace(" ",""),shape=read(from.resolve("Md.java")).replace(" ","");
+        for(String need:new String[]{"CAPTION=11","BODY=13","HEADER=13","TITLE=14","HEADLINE=18","DISPLAY=24"}) { checks++; if(!type.contains(need)) wrong.add("Type.java: "+need+" is missing"); }
+        for(String need:new String[]{"CORNER=8;","ICON=16,BUTTON=28,INPUT=32,TOUCH=36,","NotoSans.ttf"}) { checks++; if(!shape.contains(need)) wrong.add("Md.java: "+need+" is missing"); }
         for(String page:new String[]{"assets/web.html","assets/web/index.html"}) if(Files.exists(Paths.get(page))) page(Paths.get(page));
         if(!wrong.isEmpty()) { wrong.forEach(System.err::println); System.err.println(wrong.size()+" of "+checks+" design checks failed"); System.exit(1); }
         System.out.println(checks+" design checks passed, tokens "+Tokens.VERSION);

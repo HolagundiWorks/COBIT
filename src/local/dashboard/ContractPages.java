@@ -23,7 +23,7 @@ final class ContractPages {
     /** The latest version of each. */
     void list(LinearLayout body) {
         List<Contract> contracts=store.contracts(); String family="";
-        if(contracts.isEmpty()) view.none(body,"No contracts yet. Choose a type, and the usual materials and terms are filled in for you to edit.");
+        if(contracts.isEmpty()) body.addView(Popup.empty(view.activity,"ic_contract","No contracts yet","Choose a type, and the usual materials and terms are filled in for you to edit."));
         for(Contract one:contracts) {
             if(one.family.equals(family)) continue;
             family=one.family;
@@ -53,15 +53,15 @@ final class ContractPages {
             String[] names=new String[versions.size()]; Runnable[] actions=new Runnable[names.length];
             for(int i=0;i<names.length;i++) { Contract one=versions.get(i); names[i]="Version "+one.version+"  ·  "+Cobit.status(one.status)[1]; actions[i]=()->{ open=one.id; view.refresh(); }; }
             view.menu("Versions",names,actions);
-        }),new LayoutParams(-2,view.dp(48)));
-        strip.addView(view.action("New version",Md.PRIMARY,()->next(contract)),new LayoutParams(-2,view.dp(48))); strip.addView(new View(view.activity),new LayoutParams(0,1,1));
+        }),new LayoutParams(-2,view.dp(Md.TOUCH)));
+        strip.addView(view.action("New version",Md.PRIMARY,()->next(contract)),new LayoutParams(-2,view.dp(Md.TOUCH))); strip.addView(new View(view.activity),new LayoutParams(0,1,1));
         view.stamp(strip,contract.status,()->view.status(to->store.setContractStatus(contract.id,to)));
-        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ Contract now=store.contract(contract.id); if(now!=null) view.send(BillPdf.fileName(now),BillPdf.of(now,store)); }),new LayoutParams(view.dp(48),view.dp(48)));
-        header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(contract.title(),new String[]{"Send rate list to the site","Make a material list","Edit client","Edit work","Delete this version"},()->rateList(contract.id),()->view.materials().make(contract),()->locked(contract,this::client),()->locked(contract,this::work),
-            ()->Popup.confirm(view.activity,"Delete "+contract.label()+"?","Other versions stay. It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteContract(contract.id); }))),new LayoutParams(view.dp(48),view.dp(48)));
+        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ Contract now=store.contract(contract.id); if(now!=null) view.send(BillPdf.fileName(now),BillPdf.of(now,store)); }),new LayoutParams(view.dp(Md.TOUCH),view.dp(Md.TOUCH)));
+        header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(contract.title(),new String[]{"Edit client","Edit work","Make a material list","Send rate list to the site","Delete this version"},()->locked(contract,this::client),()->locked(contract,this::work),()->view.materials().make(contract),()->rateList(contract.id),
+            ()->Popup.confirm(view.activity,"Delete "+contract.label()+"?","Other versions stay. It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteContract(contract.id); }))),new LayoutParams(view.dp(Md.TOUCH),view.dp(Md.TOUCH)));
 
-        String[] names=new String[Contract.LEVELS.length]; for(int i=0;i<names.length;i++) names[i]=(i+1)+"  "+Contract.LEVELS[i];
-        view.strip().addView(view.choice(names,level,at->{ level=at; view.refresh(); }),new LayoutParams(-2,-1));
+        String[] names=new String[Contract.LEVELS.length]; for(int i=0;i<names.length;i++) names[i]=Contract.LEVELS[i];
+        view.addView(Popup.tabs(view.activity,names,level,at->{ level=at; view.refresh(); }),new LayoutParams(-1,view.dp(Md.TOUCH)));
         LinearLayout levels=view.strip();
         if(!contract.locked()) {
             if(level==0) { levels.addView(view.action("Choose client",Md.PRIMARY,this::pick),new LayoutParams(-2,-1)); }
@@ -118,18 +118,16 @@ final class ContractPages {
     // Level 2: the rates
 
     private void lines(LinearLayout body,Contract contract) {
-        view.addView(view.rule(),new LayoutParams(-1,view.dp(1)));
-        if(contract.lines.isEmpty()) view.none(body,"No rates yet. Take them from an item list, or add an item.");
+        Table table=view.abstracts(); body.addView(table,new LayoutParams(-1,-2));
+        if(contract.lines.isEmpty()) table.none("No rates yet. Take them from an item list, or add an item.");
         for(int i=0;i<contract.lines.size();i++) {
             Contract.Line line=contract.lines.get(i); int number=i+1; BigDecimal amount=line.amount();
-            String unit=line.item.unit,rate=line.item.rate==null?"no rate set":"₹ "+Cobit.money(line.item.rate);
-            LinearLayout row=view.item(String.valueOf(number),line.item.name,line.quantity==null?"per "+unit:Cobit.figure(line.quantity,Cobit.unit(line.item))+" "+unit+(amount==null?"":"  at  "+rate),amount==null?rate:"₹ "+Cobit.money(amount),"",line.item.rate==null?Md.ERROR:Md.ON_SURFACE,true);
-            view.pressed(row,()->locked(contract,()->line(number,line))); body.addView(row,new LayoutParams(-1,-2)); body.addView(view.rule(),new LayoutParams(-1,view.dp(1)));
+            table.row(line.item.rate==null?Md.ERROR:Md.ON_SURFACE,()->locked(contract,()->line(number,line)),String.valueOf(number),line.item.name,(line.quantity==null?"per":Cobit.figure(line.quantity,Cobit.unit(line.item)))+"\n"+line.item.unit,line.item.rate==null?"not set":Cobit.money(line.item.rate),amount==null?"":Cobit.money(amount));
         }
-        view.addView(view.scroll(body),new LayoutParams(-1,0,1)); view.addView(view.rule(),new LayoutParams(-1,view.dp(1)));
+        view.addView(view.scroll(body),new LayoutParams(-1,0,1));
         Cobit.Total total=contract.total();
         if(total!=null) view.foot("Value of these quantities",contract.value(),"GST and other taxes are not included",false,contract.discount==null?"":"₹ "+Cobit.money(total.gross)+" less "+Cobit.percent(contract.discount)+"%",null);
-        else { TextView note=view.label("GST and other taxes are not included",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); note.setPadding(view.dp(4),view.dp(10),0,view.dp(10)); view.addView(note); }
+        else { TextView note=view.label("GST and other taxes are not included",Type.CAPTION,Md.ON_SURFACE_VARIANT,400); note.setPadding(view.dp(Md.INSET),view.dp(8),0,view.dp(8)); note.setBackground(Md.shape(view.activity,Md.CONTAINER)); view.dock(note); }
     }
     private void line(int number,Contract.Line line) {
         Cobit.Item item=line==null?new Cobit.Item(CobitStore.id()):line.item; BigDecimal[] quantity={null};
@@ -155,10 +153,10 @@ final class ContractPages {
         if(contract.materials.isEmpty()) view.none(body,"No materials");
         for(int i=0;i<contract.materials.size();i++) {
             Contract.Material one=contract.materials.get(i); if(i>0) body.addView(view.rule(),new LayoutParams(-1,view.dp(1)));
-            LinearLayout row=view.item(String.valueOf(i+1),one.name,one.grade,"","",Md.PRIMARY,true); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(view.dp(10),view.dp(8),view.dp(4),view.dp(8));
+            LinearLayout row=view.item(String.valueOf(i+1),one.name,one.grade,"","",Md.PRIMARY,true); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(view.dp(Md.PAD),view.dp(8),view.dp(4),view.dp(8));
             view.pressed(row,()->locked(contract,()->material(one)));
             TextView by=view.action(one.by(),Md.PRIMARY,()->locked(contract,()->edit(c->{ for(Contract.Material now:c.materials) if(now.id.equals(one.id)) now.byClient=!now.byClient; }))); by.setContentDescription("Supplied by "+one.by()+". Change");
-            row.addView(by,new LayoutParams(-2,view.dp(48))); body.addView(row,new LayoutParams(-1,-2));
+            row.addView(by,new LayoutParams(-2,view.dp(Md.TOUCH))); body.addView(row,new LayoutParams(-1,-2));
         }
     }
     private void material(Contract.Material one) {

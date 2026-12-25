@@ -15,12 +15,14 @@ import android.widget.TextView;
 import java.math.BigDecimal;
 
 /**
- * One measurement row, full screen: the fields and running total above, a calculator keypad below.
- * Tapping the description swaps in the app's own letter keyboard.
+ * One measurement row, full screen: the fields and running total above a calculator keypad.
+ * What was measured before stands in a table over it.
+ * Always held upright: an app that lies on its side turns for as long as a row is open.
+ * While the description is typed, the app's own letter keyboard stands where the keypad was; nothing else moves.
  */
 final class MeasureEditor {
     private final int BLACK=Md.SURFACE, WHITE=Md.ON_SURFACE, SECONDARY=Md.ON_SURFACE_VARIANT, MUTED=Md.OUTLINE;
-    private final int PANEL=Md.CONTAINER, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER;
+    private final int PANEL=Md.CONTAINER, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.KEY;
     private final int BLUE=Md.PRIMARY, CYAN=Md.PRIMARY, RED=Md.ERROR;
     private final int OPERATOR_TEXT=Md.ON_SURFACE, UNIT=Md.TERTIARY_CONTAINER, NEXT=Md.action;
     private static final String OPERATORS="÷×−+";
@@ -41,9 +43,16 @@ final class MeasureEditor {
     private final String[] row,typed=new String[4],before=new String[4];
     private final TextView[] values=new TextView[4];
     private final LinearLayout[] boxes=new LinearLayout[4];
-    private TextView total,description;
-    private String words;
-    private View keypad,writing;
+    private TextView total,description,working,typing;
+    private View bar;
+    /** An app that can take a description by voice; its activity is one of these. */
+    interface Speaker { void dictate(java.util.function.Consumer<String> into); }
+    /** The description, and the calculations noted with it, which are kept out of sight here. */
+    private String words,notes="";
+    /** How tall the number keys stand, and the letters in their place. */
+    private static final int KEYS=224;
+    private static int upright;
+    private View keypad,about;
     private EditText entry;
     private TextKeyboard keyboard;
     private int field;
@@ -65,7 +74,7 @@ final class MeasureEditor {
     }
 
     private MeasureEditor(Activity activity,boolean imperial,String[] row,Work work) {
-        this.activity=activity; this.imperial=imperial; this.row=row.clone(); this.work=work; words=row[0];
+        this.activity=activity; this.imperial=imperial; this.row=row.clone(); this.work=work; words=Measurement.plain(row[0]); notes=Measurement.notes(row[0]);
         regular=face(400); medium=face(500); semibold=face(600);
         for(int i=0;i<4;i++) {
             before[i]=i==0?row[1]:work!=null?work.shape.show(work.unit,work.name,i+1,row[i+1],imperial):Measurement.format(row[i+1].isEmpty()?null:new BigDecimal(row[i+1]),imperial);
@@ -81,79 +90,110 @@ final class MeasureEditor {
     static Dialog screen(Activity activity) { return Popup.window(activity,Md.SURFACE); }
 
     /** The row is {description, nos, length, breadth, height}, lengths in metres. Returns the dialog so the caller can watch it close. */
-    static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Result result) { return show(activity,number,imperial,adding,row,null,result); }
-    static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Work work,Result result) { return new MeasureEditor(activity,imperial,row,work).open(number,adding,result); }
+    static Dialog show(Activity activity,int number,boolean imperial,boolean adding,String[] row,Work work,String title,java.util.List<String[]> taken,Result result) {
+        MeasureEditor editor=new MeasureEditor(activity,imperial,row,work); editor.title=title; editor.taken=taken; return editor.open(number,adding,result);
+    }
+    /** What the rows are of, and all of them as they stand; null for one that was taken out. */
+    private String title;
+    private java.util.List<String[]> taken;
+
+    /** The rows so far under their headings, showing the last of them, or the one that is open. */
+    private void sofar(LinearLayout into,int number,boolean adding) {
+        float[] widths={2.1f,.7f,1.1f,1.1f,1.1f}; Table top=new Table(activity,widths,"lrrrr").title(title,""); into.addView(top,new LinearLayout.LayoutParams(-1,-2)); top.head("Description","Nos","L","B","H");
+        View rule=new View(activity); rule.setBackgroundColor(Md.OUTLINE_VARIANT); into.addView(rule,new LinearLayout.LayoutParams(-1,dp(1)));
+        Table rows=new Table(activity,widths,"lrrrr"); View here=null;
+        for(int i=0;i<taken.size();i++) {
+            String[] one=taken.get(i); if(one==null) continue;
+            String[] size=new String[3]; for(int c=2;c<5;c++) size[c-2]=work!=null?work.shape.show(work.unit,work.name,c,one[c],imperial):Measurement.format(metres(one[c]),imperial);
+            String about=Measurement.plain(one[0]); String[] called=work==null?new String[3]:work.shape.names(work.unit,work.name);
+            LinearLayout line=rows.row(WHITE,null,about.isEmpty()?"Measurement "+(i+1):about,one[1],Table.size(activity,size[0],one[0],2,called[0]),Table.size(activity,size[1],one[0],3,called[1]),Table.size(activity,size[2],one[0],4,called[2]));
+            if(!adding && i==number-1) { line.setBackgroundColor(Md.SECONDARY_CONTAINER); here=line; }
+        }
+        if(rows.getChildCount()==0) rows.none("Nothing measured yet");
+        android.widget.ScrollView scroll=new android.widget.ScrollView(activity); scroll.setVerticalScrollBarEnabled(false); scroll.addView(rows); into.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        View open=here; scroll.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,or,ob)->{ if(b-t!=ob-ot) scroll.post(()->scroll.scrollTo(0,open==null?rows.getHeight():Math.max(0,open.getBottom()-scroll.getHeight()))); });
+        View line=new View(activity); line.setBackgroundColor(Md.OUTLINE_VARIANT); LinearLayout.LayoutParams under=new LinearLayout.LayoutParams(-1,dp(1)); under.setMargins(0,0,0,dp(Md.GAP)); into.addView(line,under);
+    }
     /** A size that is the same in every measurement of this work. */
     private boolean fixed(int index) { return index>0 && work!=null && !work.shape.fixed[index-1].isEmpty() && work.shape.names(work.unit,work.name)[index-1]!=null; }
 
     private Dialog open(int number,boolean adding,Result result) {
         Dialog dialog=screen(activity);
         LinearLayout screen=column(); screen.setBackgroundColor(BLACK);
+        if(App.FULLSCREEN) {
+            activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            screen.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) { upright++; }
+                // Not between a row and the next, which opens at once.
+                @Override public void onViewDetachedFromWindow(View view) { upright--; activity.getWindow().getDecorView().postDelayed(()->{ if(upright==0) activity.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); },150); }
+            });
+        }
         screen.setPadding(dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
-        LinearLayout left=column(); left.setPadding(dp(Md.PAD),dp(Md.PAD),dp(Md.PAD),dp(4)); left.setBackground(rounded(PANEL));
-        description=label("",Type.TITLE,WHITE,medium); description.setMaxLines(1);
+        LinearLayout left=column(); left.setPadding(0,0,0,dp(4));
+        description=label("",Type.TITLE,WHITE,medium); description.setMaxLines(3);
         description.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        description.setPadding(dp(10),0,dp(10),0); description.setBackground(rounded(DIGIT));
-        if(!bare) description.setOnClickListener(v->write(true)); else description.setBackground(null);
-        left.addView(description,new LinearLayout.LayoutParams(-1,dp(48)));
+        if(bare) left.addView(description,new LinearLayout.LayoutParams(-1,dp(Md.TOUCH)));
+        else {
+            sofar(left,number,adding);
+            // The words, and across a line at the end of the same field a second way to give them: by voice where the app listens, else the keyboard.
+            LinearLayout about=new LinearLayout(activity); about.setBackground(Md.input(activity,false,false,0));
+            description.setPadding(dp(Md.INSET),dp(8),dp(Md.INSET),dp(8)); description.setOnClickListener(v->write(true));
+            entry=TextKeyboard.field(activity,words,"What was measured"); entry.setOnFocusChangeListener(null); entry.setBackground(null); entry.setSingleLine(false); entry.setMaxLines(3); entry.setTypeface(medium); entry.setGravity(Gravity.CENTER_VERTICAL); entry.setPadding(dp(Md.INSET),dp(8),dp(Md.INSET),dp(8)); entry.setContentDescription("Description"); entry.setVisibility(View.GONE);
+            android.widget.FrameLayout field=new android.widget.FrameLayout(activity); field.addView(description,new android.widget.FrameLayout.LayoutParams(-1,-1)); field.addView(entry,new android.widget.FrameLayout.LayoutParams(-1,-1)); about.addView(field,new LinearLayout.LayoutParams(0,-1,1)); this.about=about;
+            View line=new View(activity); line.setBackgroundColor(Md.OUTLINE); about.addView(line,new LinearLayout.LayoutParams(dp(1),-1));
+            boolean speaks=activity instanceof Speaker;
+            about.addView(Popup.icon(activity,speaks?"ic_mic":"ic_edit",speaks?"Say the description":"Type the description",()->{ if(speaks) ((Speaker)activity).dictate(this::said); else write(true); }),new LinearLayout.LayoutParams(dp(Md.TOUCH),-1));
+            left.addView(about,new LinearLayout.LayoutParams(-1,dp(64)));
+        }
         describe(number);
-        int shown=0;
+        LinearLayout sizes=new LinearLayout(activity); int shown=0;
         for(int i=0;i<4;i++) {
             final int index=i;
-            LinearLayout box=new LinearLayout(activity); box.setPadding(dp(10),0,dp(10),0);
-            String unit=i==0?"":i==2 && work!=null && work.shape.steel(work.unit,work.name)?" (mm)":imperial?" (ft in)":" (m)";
-            box.addView(label(names[i]+(fixed(i)?", fixed":unit),Type.BODY,SECONDARY,medium),new LinearLayout.LayoutParams(-2,-1));
-            values[i]=label("",Type.HEADLINE,WHITE,Md.mono(600)); values[i].setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-            values[i].setMaxLines(1);
-            values[i].setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-            box.addView(values[i],new LinearLayout.LayoutParams(0,-1,1));
+            LinearLayout box=column();
+            units[i]=fixed(i)?", fixed":i==0?"":i==2 && work!=null && work.shape.steel(work.unit,work.name)?" (mm)":imperial?" (ft in)":" (m)";
+            TextView name=label(names[i].equals("Length")?"L":names[i].equals("Breadth")?"B":names[i].equals("Height/Depth")?"H":names[i],Type.CAPTION,SECONDARY,medium); name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END); name.setPadding(dp(4),0,0,0);
+            box.addView(name,new LinearLayout.LayoutParams(-1,dp(16))); box.setContentDescription(names[i]+units[i]);
+            values[i]=label("",Type.TITLE,WHITE,Md.font(600)); values[i].setGravity(Gravity.CENTER);
+            // What was typed last stays in sight; the line below has all of it.
+            values[i].setSingleLine(true); values[i].setEllipsize(android.text.TextUtils.TruncateAt.START); values[i].setPadding(dp(4),0,dp(4),0);
+            box.addView(values[i],new LinearLayout.LayoutParams(-1,dp(Md.INPUT)));
             if(fixed(i)) { typed[i]=work.shape.show(work.unit,work.name,i+1,work.shape.fixed[i-1],imperial); box.setAlpha(.6f); } else box.setOnClickListener(v->choose(index));
             boxes[i]=box;
-            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,0,1); size.setMargins(0,dp(4),0,0);
-            if(open[i]) { left.addView(box,size); shown++; }
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1); size.setMargins(shown==0?0:dp(Md.GAP),0,0,0);
+            if(!open[i]) continue;
+            sizes.addView(box,size); shown++;
         }
-        // Each is as tall as with all four.
-        if(shown<4) left.addView(new View(activity),new LinearLayout.LayoutParams(1,0,4-shown));
-        total=label("",Type.HEADLINE,WHITE,Md.mono(600)); total.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        total.setMaxLines(1); total.setAutoSizeTextTypeUniformWithConfiguration(8,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-        left.addView(total,new LinearLayout.LayoutParams(-1,dp(42)));
+        LinearLayout.LayoutParams across=new LinearLayout.LayoutParams(-1,-2); across.setMargins(0,dp(Md.GAP),0,dp(4)); left.addView(sizes,across);
+        if(bare) left.addView(new View(activity),new LinearLayout.LayoutParams(1,0,1));
+        total=label("",Type.TITLE,WHITE,Md.font(600)); total.setGravity(Gravity.CENTER);
+        total.setMaxLines(1); total.setAutoSizeTextTypeUniformWithConfiguration((int)Type.CAPTION,(int)Type.TITLE,1,android.util.TypedValue.COMPLEX_UNIT_SP);
 
         LinearLayout actions=new LinearLayout(activity);
-        actions.addView(action(adding?"Close":"Delete row",adding?SECONDARY:RED,()->{ if(!adding) result.delete(); dialog.dismiss(); }),new LinearLayout.LayoutParams(0,-1,1));
-        if(!adding) actions.addView(action("Close",SECONDARY,dialog::dismiss),new LinearLayout.LayoutParams(0,-1,1));
-        if(!bare) actions.addView(action("Save & next",BLUE,()->finish(dialog,result,true)),new LinearLayout.LayoutParams(0,-1,1));
-        actions.addView(action("Save",BLUE,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(0,-1,1));
-        // As wide as their words need.
-        float[] shares=adding?new float[]{1,1.2f,1}:new float[]{1.25f,.8f,1.25f,.8f}; for(int i=0;i<actions.getChildCount();i++) ((LinearLayout.LayoutParams)actions.getChildAt(i).getLayoutParams()).weight=shares[i];
-        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(48)));
+        actions.addView(action(adding?"Close":"Delete row",adding?SECONDARY:RED,()->{ if(!adding) result.delete(); dialog.dismiss(); }),new LinearLayout.LayoutParams(dp(Md.TOUCH),-1));
+        if(!adding) actions.addView(action("Close",SECONDARY,dialog::dismiss),new LinearLayout.LayoutParams(dp(Md.TOUCH),-1));
+        actions.addView(total,new LinearLayout.LayoutParams(0,-1,1));
+        if(!bare) { TextView next=action("Save & next",BLUE,()->finish(dialog,result,true)); next.setPadding(dp(8),0,dp(8),0); actions.addView(next,new LinearLayout.LayoutParams(-2,-1)); }
+        actions.addView(action("Save",BLUE,()->finish(dialog,result,false)),new LinearLayout.LayoutParams(dp(Md.TOUCH),-1));
+        left.addView(actions,new LinearLayout.LayoutParams(-1,dp(Md.TOUCH)));
         screen.addView(left,new LinearLayout.LayoutParams(-1,0,1));
 
-        LinearLayout keys=column();
-        for(String[] names4:new String[][]{{"ft","in","(",")"},{"C","⌫","÷","×"},{"7","8","9","−"},{"4","5","6","+"}}) {
-            LinearLayout line=new LinearLayout(activity);
-            for(String name:names4) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,1));
-            keys.addView(line,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout keys=numbers();
+        android.widget.FrameLayout both=new android.widget.FrameLayout(activity); keypad=keys; both.addView(keys);
+        if(!bare) {
+            keyboard=new TextKeyboard(activity,()->entry,"Done",()->write(false)).whole(); keyboard.setVisibility(View.GONE);
+            both.addView(keyboard,new android.widget.FrameLayout.LayoutParams(-1,-1));
         }
-        // The last two rows stand beside a key as tall as both.
-        LinearLayout last=new LinearLayout(activity),digits=column();
-        for(String[] three:new String[][]{{"1","2","3"},{"0","."}}) {
-            LinearLayout line=new LinearLayout(activity);
-            for(String name:three) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,name.equals("0")?2:1));
-            digits.addView(line,new LinearLayout.LayoutParams(-1,0,1));
-        }
-        last.addView(digits,new LinearLayout.LayoutParams(0,-1,3)); last.addView(Md.framed(key("Next")),new LinearLayout.LayoutParams(0,-1,1));
-        keys.addView(last,new LinearLayout.LayoutParams(-1,0,2));
-        LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,Math.min(dp(318),activity.getResources().getDisplayMetrics().heightPixels*45/100)); foot.setMargins(0,dp(6),0,0);
-        screen.addView(keys,foot);
-
-        keypad=screen; writing=writer(number);
-        android.widget.FrameLayout both=new android.widget.FrameLayout(activity);
-        both.addView(keypad); both.addView(writing);
-        writing.setVisibility(View.GONE);
-        dialog.setContentView(both);
+        // Over the keys, everything typed for the chosen size and what it comes to so far.
+        LinearLayout display=new LinearLayout(activity); display.setBackground(Md.input(activity,true,false,0)); display.setPadding(dp(Md.INSET),0,dp(Md.INSET),0); bar=display;
+        working=label("",Type.BODY,SECONDARY,medium); working.setPadding(0,0,dp(12),0); working.setMaxLines(1); display.addView(working,new LinearLayout.LayoutParams(-2,-1));
+        typing=label("",Type.HEADLINE,WHITE,Md.font(500,Type.HEADLINE)); typing.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); typing.setMaxLines(2); typing.setAutoSizeTextTypeUniformWithConfiguration((int)Type.CAPTION,(int)Type.HEADLINE,1,android.util.TypedValue.COMPLEX_UNIT_SP); display.addView(typing,new LinearLayout.LayoutParams(0,-1,1));
+        screen.addView(display,new LinearLayout.LayoutParams(-1,dp(Md.TOUCH)));
+        View line=new View(activity); line.setBackgroundColor(Md.OUTLINE_VARIANT); LinearLayout.LayoutParams under=new LinearLayout.LayoutParams(-1,dp(1)); under.setMargins(0,dp(Md.GAP),0,dp(4)); screen.addView(line,under);
+        screen.addView(both,new LinearLayout.LayoutParams(-1,dp(KEYS)));
+        dialog.setContentView(screen);
         // Back leaves the letter keyboard before it closes the row.
         dialog.setOnKeyListener((closing,code,event)->{
-            if(code!=KeyEvent.KEYCODE_BACK || writing.getVisibility()!=View.VISIBLE) return false;
+            if(code!=KeyEvent.KEYCODE_BACK || !writing()) return false;
             if(event.getAction()==KeyEvent.ACTION_UP) write(false);
             return true;
         });
@@ -162,30 +202,28 @@ final class MeasureEditor {
         return dialog;
     }
 
-    /** The description page: its field at the top and the letter keyboard filling the rest. */
-    private View writer(int number) {
-        LinearLayout page=column(); page.setBackgroundColor(BLACK); page.setPadding(dp(Md.MARGIN-2),dp(Md.MARGIN),dp(Md.MARGIN-2),dp(Md.MARGIN-2));
-        LinearLayout.LayoutParams full=new LinearLayout.LayoutParams(-1,-2); full.setMargins(dp(2),0,dp(2),0);
-        TextView heading=label(number+". Description",Type.BODY,SECONDARY,semibold);
-        heading.setPadding(dp(2),0,0,0);
-        page.addView(heading,new LinearLayout.LayoutParams(-1,dp(26)));
-        entry=TextKeyboard.field(activity,words,"What was measured");
-        entry.setTextSize(Type.HEADLINE);
-        full.height=dp(76);
-        page.addView(entry,full);
-        page.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1));
-        keyboard=new TextKeyboard(activity,()->entry,"Done",()->write(false));
-        page.addView(keyboard,new LinearLayout.LayoutParams(-1,dp(TextKeyboard.HEIGHT)));
-        return page;
+    /** The keypad: figures, then the units, brackets and operators, then the tall keys. Four rows, as the letters have. */
+    private LinearLayout numbers() {
+        LinearLayout all=new LinearLayout(activity),digits=column(),pairs=column(),last=column();
+        rows(digits,new String[][]{{"7","8","9"},{"4","5","6"},{"1","2","3"},{"0","."}}); rows(pairs,new String[][]{{"(",")"},{"ft","in"},{"÷","×"},{"−","+"}});
+        last.addView(Md.framed(key("C")),new LinearLayout.LayoutParams(-1,0,1)); last.addView(Md.framed(key("⌫")),new LinearLayout.LayoutParams(-1,0,1)); last.addView(Md.framed(key("Next")),new LinearLayout.LayoutParams(-1,0,2));
+        all.addView(digits,new LinearLayout.LayoutParams(0,-1,3)); all.addView(pairs,new LinearLayout.LayoutParams(0,-1,2)); all.addView(last,new LinearLayout.LayoutParams(0,-1,1)); return all;
     }
-
-    private void write(boolean on) {
-        if(on) { writing.setVisibility(View.VISIBLE); keypad.setVisibility(View.GONE); entry.requestFocus(); entry.setSelection(entry.length()); keyboard.follow(); }
-        else {
-            words=entry.getText().toString().trim();
-            describe(0);
-            keypad.setVisibility(View.VISIBLE); writing.setVisibility(View.GONE);
+    private void rows(LinearLayout into,String[][] keys) {
+        for(String[] row:keys) {
+            LinearLayout line=new LinearLayout(activity);
+            for(String name:row) line.addView(Md.framed(key(name)),new LinearLayout.LayoutParams(0,-1,name.equals("0")?2:1));
+            into.addView(line,new LinearLayout.LayoutParams(-1,0,1));
         }
+    }
+    private boolean writing() { return keyboard!=null && keyboard.getVisibility()==View.VISIBLE; }
+    /** Letters for the description, or back to the numbers. */
+    private void write(boolean on) {
+        if(!on) words=entry.getText().toString().trim();
+        entry.setVisibility(on?View.VISIBLE:View.GONE); description.setVisibility(on?View.GONE:View.VISIBLE); keyboard.setVisibility(on?View.VISIBLE:View.GONE); keypad.setVisibility(on?View.GONE:View.VISIBLE);
+        about.setBackground(Md.input(activity,on,false,0)); if(bar!=null) bar.setVisibility(on?View.INVISIBLE:View.VISIBLE);
+        if(on) { entry.requestFocus(); entry.setSelection(entry.length()); keyboard.follow(); }
+        show();
     }
 
     /** The description with the calculations typed for the sizes noted in it. */
@@ -194,20 +232,32 @@ final class MeasureEditor {
         return text;
     }
     /** A calculation in a box left behind is shown with what it comes to. */
-    private String worked(int index) {
-        if(index==0 || index==field || fixed(index) || !Measurement.sum(typed[index])) return typed[index];
+    private String worked(int index) { return index==field?typed[index]:sum(index); }
+    /** What is typed for a size, and if it is a calculation that can be worked out, what it comes to. */
+    private String sum(int index) {
+        if(index==0 || fixed(index) || !Measurement.sum(typed[index])) return typed[index];
         try { String[] cells=row.clone(); BigDecimal value=work!=null?work.shape.read(work.unit,work.name,index+1,typed[index],imperial):Measurement.length(typed[index],imperial); cells[index+1]=value.toPlainString(); return typed[index]+" = "+(work!=null?work.shape.show(work.unit,work.name,index+1,cells[index+1],imperial):Measurement.format(value,imperial)); }
         catch(IllegalArgumentException | ArithmeticException unfinished) { return typed[index]; }
     }
 
+    private final String[] units=new String[4];
+    /** Words that were spoken go after those already there. */
+    private void said(String more) {
+        if(writing()) write(false);
+        words=words.isEmpty()?more:words+" "+more; entry.setText(words); describe(0);
+    }
+    /** What a box shows once it is left: only what its calculation comes to. */
+    private String brief(int index) { String all=worked(index); int at=all.lastIndexOf(" = "); return at<0?all:all.substring(at+3); }
+
     private int number;
     private void describe(int at) {
-        if(at>0) number=at; String words=typed[0]==null?this.words:noted(this.words);
+        if(at>0) number=at;
         description.setText(words.isEmpty()?number+". Description":words);
         description.setTextColor(words.isEmpty()?MUTED:WHITE);
     }
 
     private void choose(int index) {
+        if(writing()) write(false);
         field=index; fresh=true; show();
     }
 
@@ -233,11 +283,12 @@ final class MeasureEditor {
 
     private void show() {
         for(int i=0;i<4;i++) {
-            values[i].setText(worked(i));
+            values[i].setText(brief(i));
             values[i].setTextColor(WHITE);
-            boxes[i].setBackground(Md.input(activity,i==field,false));
-            boxes[i].setSelected(i==field);
+            boolean on=i==field && !writing(); values[i].setBackground(Md.input(activity,on,false,0)); boxes[i].setSelected(on);
         }
+        // The whole name of the chosen size, and all that was typed for it.
+        working.setText(names[field]+units[field]); typing.setText(typed[field].isEmpty()?"0":sum(field)); typing.setTextColor(typed[field].isEmpty()?MUTED:WHITE);
         if(!bare) describe(0);
         String[] read=row.clone();
         int wrong=read(read);
@@ -267,11 +318,12 @@ final class MeasureEditor {
     }
 
     private void finish(Dialog dialog,Result result,boolean another) {
+        if(writing()) write(false);
         String[] saved=row.clone();
         int wrong=read(saved);
         if(wrong>=0) { choose(wrong); values[wrong].setTextColor(RED); return; }
         if(work!=null && !bare) work.shape.settle(work.unit,work.name,saved);
-        saved[0]=noted(words);
+        saved[0]=noted((words+" "+notes).trim());
         dialog.dismiss();
         result.save(saved,another);
     }
@@ -281,7 +333,7 @@ final class MeasureEditor {
         String face=name.equals("ft")?"′ ft":name.equals("in")?"″ in":name;
         int color=name.equals("Next")?NEXT:unit?UNIT:number?DIGIT:FUNCTION;
         TextView key=Md.button(activity,color,name.equals("Next")?Md.onAction:OPERATORS.contains(name)?OPERATOR_TEXT:WHITE);
-        key.setText(face); key.setTextSize(Type.HEADLINE); key.setTypeface(number?regular:medium); key.setIncludeFontPadding(false);
+        key.setText(face); key.setTextSize(name.equals("Next")?Type.TITLE:Type.HEADLINE); key.setTypeface(number?regular:medium); key.setIncludeFontPadding(false);
         key.setContentDescription(name.equals("ft")?"Feet":name.equals("in")?"Inches":name.equals("⌫")?"Delete":name.equals("C")?"Clear":name);
         if(unit && !imperial) key.setAlpha(.35f);
         key.setOnClickListener(v->{ v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); press(name); });
@@ -289,6 +341,7 @@ final class MeasureEditor {
     }
 
     private TextView action(String value,int color,Runnable click) {
+        TextView sign=Popup.sign(activity,value,color,click); if(sign!=null) return sign;
         TextView text=Md.button(activity,0,color);
         text.setText(value); text.setTextSize(Type.BODY); text.setTypeface(semibold);
         text.setOnClickListener(v->click.run());

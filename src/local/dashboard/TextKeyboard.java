@@ -17,9 +17,9 @@ import java.util.function.Supplier;
 
 /** A letter keyboard in the calculator's style, for typing into the app's own fields without the phone's keyboard. */
 final class TextKeyboard extends LinearLayout {
-    private final int WHITE=Md.ON_SURFACE, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.SECONDARY_CONTAINER, ENTER=Md.action;
+    private final int WHITE=Md.ON_SURFACE, DIGIT=Md.CONTAINER_HIGH, FUNCTION=Md.KEY, ENTER=Md.action;
     /** How tall the keys stand, in dp, everywhere the keyboard appears. */
-    static final int HEIGHT=212;
+    static final int HEIGHT=App.FULLSCREEN?144:212;
     private static final String[][] LETTERS={{"q","w","e","r","t","y","u","i","o","p"},{"a","s","d","f","g","h","j","k","l"},
         {"⇧","z","x","c","v","b","n","m","⌫"}};
     private static final String[][] SYMBOLS={{"1","2","3","4","5","6","7","8","9","0"},{"-","/","(",")","&","@","'","\"",":"},
@@ -57,6 +57,10 @@ final class TextKeyboard extends LinearLayout {
         follow();
     }
 
+    private boolean whole;
+    /** Not parted in landscape: for keys that have only a part of the screen. */
+    TextKeyboard whole() { whole=true; build(); follow(); return this; }
+
     private static Keys into(Supplier<EditText> target) {
         return new Keys() {
             private int from(EditText edit) { return Math.max(0,Math.min(edit.getSelectionStart(),edit.getSelectionEnd())); }
@@ -86,16 +90,16 @@ final class TextKeyboard extends LinearLayout {
         edit.setShowSoftInputOnFocus(false);
         edit.setText(value); edit.setSelection(edit.length()); edit.setHint(hint); edit.setSingleLine(true);
         edit.setTextColor(Md.ON_SURFACE); edit.setHintTextColor(Md.OUTLINE); edit.setTextSize(Type.TITLE);
-        edit.setTypeface(Md.font(500));
+        Md.face(edit,400); edit.setIncludeFontPadding(false);
         float density=context.getResources().getDisplayMetrics().density;
-        edit.setPadding(Math.round(10*density),0,Math.round(10*density),0);
+        edit.setPadding(Math.round(Md.INSET*density),0,Math.round(Md.INSET*density),0);
         frame(edit,false);
         edit.setOnFocusChangeListener((view,focused)->frame(edit,focused));
         return edit;
     }
 
-    /** Carbon's text field: a flat fill over a rule, outlined while it is typed in. */
-    private static void frame(EditText edit,boolean focused) { edit.setBackground(Md.input(edit.getContext(),focused,false)); }
+    /** A field for a line shows 32 of the 48 dp it answers over; one for a paragraph shows all of itself. */
+    private static void frame(EditText edit,boolean focused) { boolean lines=(edit.getInputType()&InputType.TYPE_TEXT_FLAG_MULTI_LINE)!=0; edit.setBackground(lines?Md.input(edit.getContext(),focused,false,0):Md.input(edit.getContext(),focused,false)); }
 
     /** Offers a capital at the start of the text and of each sentence. Call when the field changes. */
     void follow() {
@@ -116,8 +120,8 @@ final class TextKeyboard extends LinearLayout {
     private void build() {
         removeAllViews(); letters.clear(); shift=null;
         String[][] rows=symbols?SYMBOLS:LETTERS;
-        // On a wide screen the keys part into two halves, one under each thumb.
-        boolean split=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        // Held in landscape the keys part into two halves, one under each thumb.
+        boolean split=!whole && (getContext() instanceof android.app.Activity?App.FULLSCREEN:getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE);
         float half=symbols?6:5.5f;
         for(int i=0;i<rows.length;i++) {
             String[] row=rows[i];
@@ -127,7 +131,7 @@ final class TextKeyboard extends LinearLayout {
                 new LayoutParams(-1,0,1));
             else {
                 LinearLayout line=new LinearLayout(getContext());
-                if(i==1) line.setPadding(dp(18),0,dp(18),0);
+                if(i==1) line.setPadding(dp(16),0,dp(16),0);
                 for(String name:row) add(line,name,width(name));
                 addView(line,new LayoutParams(-1,0,1));
             }

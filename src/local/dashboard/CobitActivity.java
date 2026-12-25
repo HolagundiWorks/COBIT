@@ -1,8 +1,10 @@
 package local.dashboard;
 
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
-import android.widget.LinearLayout;
+import android.view.Gravity;
+import android.widget.FrameLayout;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -11,15 +13,27 @@ public final class CobitActivity extends AppCompatActivity {
     private CobitView cobit;
 
     @Override protected void onCreate(Bundle state) {
-        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); getWindow().setStatusBarColor(Md.SURFACE); getWindow().setNavigationBarColor(Md.CONTAINER);
+        Look.before(this); super.onCreate(state); Md.init(this); Look.apply(this); edges();
         cobit=new CobitView(this);
-        LinearLayout screen=new LinearLayout(this); screen.setOrientation(LinearLayout.VERTICAL); screen.setBackgroundColor(Md.SURFACE);
-        screen.addView(cobit,new LinearLayout.LayoutParams(-1,0,1)); screen.addView(cobit.navigation(),new LinearLayout.LayoutParams(-1,Math.round(64*getResources().getDisplayMetrics().density)));
+        FrameLayout screen=new FrameLayout(this); screen.setBackgroundColor(Md.SURFACE); FrameLayout.LayoutParams page=new FrameLayout.LayoutParams(-1,-1); page.topMargin=above; screen.addView(cobit,page);
+        FrameLayout.LayoutParams foot=new FrameLayout.LayoutParams(-1,dp(Popup.BAR),Gravity.BOTTOM); foot.setMargins(dp(Md.GAP),0,dp(Md.GAP),dp(Md.edge)); screen.addView(cobit.navigation(),foot);
         setContentView(screen);
         if(Vault.lost(this)) screen.post(()->Popup.show(this,"This phone has lost its key",Popup.text(this,"Bills, clients and item lists are kept encrypted, and the phone no longer has the key to them, as can happen when its security is reset. Restore them from the last backup in Downloads/COBIT, under More, Settings.",Type.TITLE,Md.ON_SURFACE),600,Popup.close("Close")));
         // Not again when Android brings the screen back.
         if(state==null) opened(getIntent()); else cobit.resume(state.getString("place",""));
     }
+    /** The page reaches under the phone's own bars; only its top bar keeps clear of the clock. */
+    private int above;
+    private void edges() {
+        int under;
+        if(Build.VERSION.SDK_INT>=30) { android.graphics.Insets in=getWindowManager().getCurrentWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()); above=in.top; under=in.bottom; }
+        else { above=system("status_bar_height"); under=system("navigation_bar_height"); }
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(),false); getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0); if(Build.VERSION.SDK_INT>=29) getWindow().setNavigationBarContrastEnforced(false);
+        Md.edge=Math.round(under/getResources().getDisplayMetrics().density)+4; Md.below=Md.edge+Popup.BAR+Md.GAP;
+    }
+    private int system(String name) { int id=getResources().getIdentifier(name,"dimen","android"); return id==0?0:getResources().getDimensionPixelSize(id); }
+    private int dp(float value) { return Math.round(value*getResources().getDisplayMetrics().density); }
+
     @Override public void onConfigurationChanged(android.content.res.Configuration now) { super.onConfigurationChanged(now); Look.follow(this); }
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); Look.follow(this); }
     @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); state.putString("place",cobit.kept()); }

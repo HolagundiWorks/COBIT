@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>COBIT · Contractor Billing Tool</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='16' fill='%23002d9c'/%3E%3Cg transform='translate(17 14)scale(.56)'%3E%3Cpath fill='%23f4f4f4' d='M88 40.5H43.25A43.25 43.25 0 0 0 43.25 127H88V113H43.25A29.25 29.25 0 0 1 43.25 54.5H88Z'/%3E%3Cpath fill='%2378a9ff' d='M73.6 0H133.6V52.5H121.2V12.5H73.6Z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 /* Carbon Design System v11, White and Gray 100 themes: the tokens, type scale, 2x grid and components, written out here as the page has to work without the internet. Corners are 4px, as in the phone app. */
 @font-face{font-family:"IBM Plex Sans";src:url(/font.ttf);font-weight:100 700}
@@ -334,8 +335,8 @@ const finder=hint=>{const input=el('input',{type:'text',placeholder:hint,'aria-l
 
 function shell(){
   document.getElementById('clients').replaceChildren(...(state?state.clients.map(one=>el('option',{value:one.fields.name})):[]));
-  document.getElementById('about').replaceChildren(...(state?['COBIT '+state.version+' \u00b7 Contractor Billing Tool \u00b7 Developed by ',el('a',{href:state.site,target:'_blank',rel:'noopener noreferrer'},state.developer)]:[]));
-  document.getElementById('nav').replaceChildren(...(state?[['Bills','bills'],['Estimates','estimates'],['Contracts','contracts'],['Item lists','lists'],['Materials','materials'],['Clients','clients'],['Contractor','profile']].map(([name,tab])=>
+  document.getElementById('about').replaceChildren(...(state?['COBIT '+state.version+' \u00b7 Contractor Billing Tool \u00b7 Developed by ',el('a',{href:state.site,target:'_blank',rel:'noopener noreferrer'},state.developer),' \u00b7 ',el('a',{href:'mailto:'+state.mail},state.mail)]:[]));
+  document.getElementById('nav').replaceChildren(...(state?[['Bills','bills'],['Estimates','estimates'],['Contracts','contracts'],['Item lists','lists'],['Clients','clients'],['Material lists','materials'],['Contractor','profile']].map(([name,tab])=>
     el('button',{'aria-current':view.tab===tab?'page':null,onclick:()=>go({tab})},name)):[]));
 }
 

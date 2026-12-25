@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 
 /**
  * The theme: light, dark or as the phone has it. A change waits until no page is open over the screen, so that nothing
- * half typed is lost. The same class is in ARLU, ARTO, COBIT and Archi Calc.
+ * half typed is lost. The same class is in ARLU, ARTO, COBIT and ACAL.
  */
 final class Look {
     static final String[] NAMES={"System","Light","Dark"};

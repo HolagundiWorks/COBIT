@@ -22,20 +22,17 @@ final class FormEditor {
         EditText[] fields=new EditText[names.length];
         LinearLayout body=new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL);
         for(int i=0;i<names.length;i++) {
-            TextInputLayout box=new TextInputLayout(activity,null,com.google.android.material.R.attr.textInputOutlinedStyle);
-            box.setHint(names[i]); box.setTypeface(Md.font(400));
-            float corner=dp(activity,Md.CORNER); box.setBoxCornerRadii(corner,corner,corner,corner);
-            TextInputEditText field=new TextInputEditText(box.getContext());
-            field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); field.setShowSoftInputOnFocus(false);
+            // The name stands over the field, which is too low to hold it on its edge.
+            LinearLayout box=new LinearLayout(activity); box.setOrientation(LinearLayout.VERTICAL); android.widget.TextView name=Popup.text(activity,names[i],Type.CAPTION,Md.ON_SURFACE_VARIANT); name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); box.addView(name);
+            EditText field=TextKeyboard.field(activity,"",""); field.setContentDescription(names[i]);
             boolean paragraph=tall && i==names.length-1;
             if(paragraph) { field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_FLAG_MULTI_LINE); field.setMinLines(names.length==1?6:8); field.setMaxLines(names.length==1?6:8); field.setGravity(android.view.Gravity.TOP); }
-            else field.setSingleLine(true);
-            field.setTextSize(paragraph?Type.HEADER:Type.TITLE); field.setTypeface(Md.font(500)); field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Math.max(values[i].length(),paragraph?3000:300))}); field.setText(values[i]); field.setSelection(field.length());
-            int high=dp(activity,14); field.setPadding(dp(activity,14),high,dp(activity,14),high);
-            box.addView(field,new LinearLayout.LayoutParams(-1,-2)); fields[i]=field;
-            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2); size.setMargins(0,0,0,dp(activity,Md.GAP)); body.addView(box,size);
+                        if(paragraph) { field.setSingleLine(false); field.setTextSize(Type.BODY); field.setBackground(Md.input(activity,false,false,0)); int high=dp(activity,8); field.setPadding(dp(activity,Md.INSET),high,dp(activity,Md.INSET),high); }
+            field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(Math.max(values[i].length(),paragraph?3000:300))}); field.setText(values[i]); field.setSelection(field.length());
+            box.addView(field,new LinearLayout.LayoutParams(-1,paragraph?-2:dp(activity,Md.TOUCH))); fields[i]=field;
+            LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(-1,-2); body.addView(box,size);
         }
-        if(other!=null) body.addView(Popup.button(activity,other,Popup.TONAL,()->fill.accept(fields)),new LinearLayout.LayoutParams(-2,dp(activity,40)));
+        if(other!=null) body.addView(Popup.button(activity,other,Popup.TONAL,()->fill.accept(fields)),new LinearLayout.LayoutParams(-2,dp(activity,Md.TOUCH)));
         int[] chosen={0};
         TextKeyboard keyboard=new TextKeyboard(activity,()->fields[chosen[0]],names.length==1?"Done":"Next",names.length==1?()->{}:()->fields[(chosen[0]+1)%fields.length].requestFocus());
         for(int i=0;i<fields.length;i++) {

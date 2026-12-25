@@ -2,7 +2,7 @@ package local.dashboard;
 
 /**
  * The design tokens of the AORMS Universal Design Standard, on IBM Carbon's palette. Every colour on a screen comes from
- * here, through the roles in Md. The same class is in ARLU, ARTO, COBIT and Archi Calc, so change it in all of them.
+ * here, through the roles in Md. The same class is in ARLU, ARTO, COBIT and ACAL, so change it in all of them.
  */
 final class Tokens {
     static final String VERSION="1.0";
@@ -14,7 +14,7 @@ final class Tokens {
     static final int BLUE_10=0xffedf5ff, BLUE_20=0xffd0e2ff, BLUE_40=0xff78a9ff, BLUE_50=0xff4589ff, BLUE_60=0xff0f62fe, BLUE_70=0xff0043ce, BLUE_80=0xff002d9c;
     static final int RED_40=0xffff8389, RED_50=0xfffa4d56, RED_60=0xffda1e28, GREEN_40=0xff42be65, GREEN_50=0xff24a148, GREEN_60=0xff198038;
     static final int YELLOW_10=0xfffcf4d6, YELLOW_20=0xfffddc69, YELLOW_30=0xfff1c21b, YELLOW_40=0xffd2a106, YELLOW_50=0xffb28600, YELLOW_60=0xff8e6a00, YELLOW_90=0xff302400;
-    static final int ORANGE_40=0xffff832b, ORANGE_60=0xffba4e00, TEAL_20=0xff9ef0f0, TEAL_30=0xff3ddbd9, TEAL_60=0xff007d79, TEAL_80=0xff004144;
+    static final int ORANGE_40=0xffff832b, ORANGE_60=0xffba4e00, TEAL_20=0xff9ef0f0, TEAL_30=0xff3ddbd9, TEAL_60=0xff007d79, TEAL_80=0xff004144, PURPLE_40=0xffbe95ff, PURPLE_60=0xff8a3ffc;
     /** Behind a panel that waits for an answer. */
     static final int OVERLAY=0x99000000;
 

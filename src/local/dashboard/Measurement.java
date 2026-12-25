@@ -82,6 +82,18 @@ final class Measurement {
         String all=(plain+" ["+size+" = "+typed.trim()+"]").trim(); return all.length()>300?plain:all;
     }
 
+    private static final Pattern NOTES=Pattern.compile("\\s*\\[(Length|Breadth|Breadth or height|Height|Height/Depth|Depth|Thickness|Bar dia) = ([^\\]]*)\\]");
+    /** The description by itself, without the calculations noted in it. */
+    static String plain(String words) { return NOTES.matcher(words).replaceAll("").trim(); }
+    /** Only the calculations noted in a description, as they are stored. */
+    static String notes(String words) { StringBuilder all=new StringBuilder(); Matcher one=NOTES.matcher(words); while(one.find()) all.append(all.length()==0?"":" ").append(one.group().trim()); return all.toString(); }
+    /** The calculation noted for the size in this cell, from 2, or nothing. `called` is what the size is called for its work, and may be null. */
+    static String behind(String words,int cell,String called) {
+        Matcher one=NOTES.matcher(words); String usual=cell==2?"Length":cell==3?"Breadth":"Height"; String found="";
+        while(one.find()) if(one.group(1).equals(called) || called==null && (one.group(1).equals(usual) || cell==4 && one.group(1).equals("Height/Depth"))) found=one.group(2);
+        return found;
+    }
+
     /** A single feet-and-inches length, or a plain number of feet, in metres. */
     private static BigDecimal one(String value) {
         Matcher inches=INCHES.matcher(value);

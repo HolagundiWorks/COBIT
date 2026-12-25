@@ -52,6 +52,11 @@ final class SiteFile {
     final List<Row> rows=new ArrayList<>();
 
     boolean measured() { return !sheet.isEmpty(); }
+    /** Measurements by items of work that the engineer made, with no rate list and no contract behind them. */
+    boolean own() { return get("contract").startsWith("own-"); }
+    static SiteFile own(String id,String sheet,String work,long now) {
+        SiteFile file=new SiteFile(); for(String field:PROJECT) file.project.put(field,""); file.project.put("id","own-"+id); file.project.put("contract","own-"+id); file.project.put("code","OWN"); file.project.put("work",work); file.sheet=sheet; file.made=now; return file;
+    }
     String get(String field) { return project.getOrDefault(field,""); }
     Item item(String key) { for(Item item:items) if(item.key.equals(key)) return item; return null; }
     List<Row> rows(String key) { List<Row> found=new ArrayList<>(); for(Row row:rows) if(row.key.equals(key)) found.add(row); return found; }
@@ -103,7 +108,7 @@ final class SiteFile {
             if(!ID.matcher(file.get("id")).matches() || !ID.matcher(file.get("contract")).matches() || file.get("code").isEmpty()) throw new Unusable("This file does not say which project it belongs to.");
             file.made=all.optLong("made");
             JSONArray list=all.getJSONArray("items"); Set<String> keys=new HashSet<>(),ids=new HashSet<>();
-            if(list.length()==0 || list.length()>ITEMS) throw new IOException("Items");
+            if(list.length()==0 && !file.own() || list.length()>ITEMS) throw new IOException("Items");
             for(int i=0;i<list.length();i++) {
                 JSONObject one=list.getJSONObject(i); Item item=new Item(id(one.getString("key")),words(one.getString("name"),300),words(one.getString("unit"),20),one.getString("rate"),shape(one));
                 if(!keys.add(item.key) || !item.rate.matches("|\\d{1,10}(\\.\\d{1,2})?")) throw new IOException("Item");

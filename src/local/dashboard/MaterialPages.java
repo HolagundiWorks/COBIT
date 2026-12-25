@@ -21,7 +21,7 @@ final class MaterialPages {
 
     void list(LinearLayout body) {
         List<Materials.Sheet> sheets=store.sheets();
-        if(sheets.isEmpty()) view.none(body,"No material lists yet. Choose a trade, tick what the work needs, and add sizes, grades and makes.");
+        if(sheets.isEmpty()) body.addView(Popup.empty(view.activity,"ic_list","No material lists yet","Choose a trade, tick what the work needs, and add sizes, grades and makes."));
         for(Materials.Sheet one:sheets) view.line(body,one.work.isEmpty()?one.label():one.work,about(one),count(one),"",()->{ open=one.id; view.refresh(); });
     }
     private static String count(Materials.Sheet one) { return one.lines.size()+(one.lines.size()==1?" item":" items"); }
@@ -40,10 +40,10 @@ final class MaterialPages {
         LinearLayout body=view.column(); List<String> ticked=new ArrayList<>();
         for(Materials.Kind kind:trade.kinds) {
             if(body.getChildCount()>0) body.addView(view.rule(),new LayoutParams(-1,view.dp(1)));
-            MaterialCheckBox box=new MaterialCheckBox(view.activity); box.setText(kind.name); box.setTextSize(Type.HEADER); box.setTypeface(Md.font(500)); box.setTextColor(Md.ON_SURFACE); box.setPadding(view.dp(8),0,0,0);
+            MaterialCheckBox box=new MaterialCheckBox(view.activity); box.setText(kind.name); box.setTextSize(Type.HEADER); Md.face(box,500); box.setTextColor(Md.ON_SURFACE); box.setPadding(view.dp(8),0,0,0);
             box.setButtonTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{Md.PRIMARY,Md.ON_SURFACE_VARIANT}));
             box.setOnCheckedChangeListener((changed,on)->{ if(on) ticked.add(kind.key); else ticked.remove(kind.key); });
-            LinearLayout line=view.row(); line.setPadding(view.dp(6),0,view.dp(Md.PAD),0); line.addView(box,new LayoutParams(0,-1,1)); line.addView(view.label(kind.standard,Type.CAPTION,Md.ON_SURFACE_VARIANT,400)); body.addView(line,new LayoutParams(-1,view.dp(50)));
+            LinearLayout line=view.row(); line.setPadding(view.dp(4),0,view.dp(Md.PAD),0); line.addView(box,new LayoutParams(0,-1,1)); line.addView(view.label(kind.standard,Type.CAPTION,Md.ON_SURFACE_VARIANT,400)); body.addView(line,new LayoutParams(-1,view.dp(Md.TOUCH)));
         }
         String id=open;
         Popup.page(view.activity,trade.name,view.plainScroll(view.surface(body)),Popup.close("Cancel"),Popup.run("Add",Popup.FILLED,()->store.editSheet(id,sheet->{
@@ -57,15 +57,15 @@ final class MaterialPages {
         Materials.Sheet sheet=open==null?null:store.sheet(open);
         if(sheet==null) { open=null; return false; }
         LinearLayout header=view.heading(sheet.work.isEmpty()?sheet.label():sheet.work,about(sheet),this::details);
-        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ if(sheet.lines.isEmpty()) Md.toast(view,"There are no materials in it yet"); else view.send(BillPdf.fileName(sheet),BillPdf.of(sheet,store)); }),new LayoutParams(view.dp(48),view.dp(48)));
+        header.addView(view.icon("ic_share","Share PDF",Md.PRIMARY,()->{ if(sheet.lines.isEmpty()) Md.toast(view,"There are no materials in it yet"); else view.send(BillPdf.fileName(sheet),BillPdf.of(sheet,store)); }),new LayoutParams(view.dp(Md.TOUCH),view.dp(Md.TOUCH)));
         header.addView(view.icon("ic_more","More",Md.ON_SURFACE_VARIANT,()->view.menu(sheet.label(),new String[]{"Edit details","Delete list"},this::details,
-            ()->Popup.confirm(view.activity,"Delete this material list?","It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteSheet(sheet.id); }))),new LayoutParams(view.dp(48),view.dp(48)));
-        LinearLayout strip=view.strip(); strip.addView(view.action("Add from a trade",Md.PRIMARY,()->trade(this::tick)),new LayoutParams(-2,view.dp(48)));
-        strip.addView(view.action("Add another",Md.PRIMARY,()->FormEditor.show(view.activity,"Material",new String[]{"Material","Unit","Specification"},new String[]{"","Nos",""},typed->{ if(!typed[0].isEmpty()) store.editSheet(sheet.id,s->{ Materials.Line line=new Materials.Line(CobitStore.id(),""); line.name=typed[0]; line.unit=typed[1].isEmpty()?"Nos":typed[1]; line.specs.put("",typed[2]); s.lines.add(line); }); })),new LayoutParams(-2,view.dp(48)));
+            ()->Popup.confirm(view.activity,"Delete this material list?","It cannot be brought back.","Keep","Delete",()->{ open=null; store.deleteSheet(sheet.id); }))),new LayoutParams(view.dp(Md.TOUCH),view.dp(Md.TOUCH)));
+        LinearLayout strip=view.strip(); strip.addView(view.action("Add from a trade",Md.PRIMARY,()->trade(this::tick)),new LayoutParams(-2,view.dp(Md.TOUCH)));
+        strip.addView(view.action("Add another",Md.PRIMARY,()->FormEditor.show(view.activity,"Material",new String[]{"Material","Unit","Specification"},new String[]{"","Nos",""},typed->{ if(!typed[0].isEmpty()) store.editSheet(sheet.id,s->{ Materials.Line line=new Materials.Line(CobitStore.id(),""); line.name=typed[0]; line.unit=typed[1].isEmpty()?"Nos":typed[1]; line.specs.put("",typed[2]); s.lines.add(line); }); })),new LayoutParams(-2,view.dp(Md.TOUCH)));
         LinearLayout body=view.column(); if(sheet.lines.isEmpty()) view.none(body,"Nothing in it yet");
         for(int i=0;i<sheet.lines.size();i++) {
             Materials.Line one=sheet.lines.get(i); if(i>0) body.addView(view.rule(),new LayoutParams(-1,view.dp(1))); String made=one.made();
-            LinearLayout line=view.item(String.valueOf(i+1),one.name,one.about(),one.quantity==null?"Quantity":Materials.figure(one.quantity)+" "+one.unit,"",one.quantity==null?Md.OUTLINE:Md.ON_SURFACE,true); line.setPadding(view.dp(10),view.dp(11),view.dp(10),view.dp(11));
+            LinearLayout line=view.item(String.valueOf(i+1),one.name,one.about(),one.quantity==null?"Quantity":Materials.figure(one.quantity)+" "+one.unit,"",one.quantity==null?Md.OUTLINE:Md.ON_SURFACE,true); line.setPadding(view.dp(Md.PAD),view.dp(12),view.dp(Md.PAD),view.dp(12));
             TextView make=view.label(made.isEmpty()?"No make chosen":made,Type.BODY,made.isEmpty()?Md.OUTLINE:Md.PRIMARY,400); make.setPadding(0,view.dp(4),0,0); CobitView.most(make,2); ((LinearLayout)line.getChildAt(1)).addView(make);
             view.pressed(line,()->line(sheet.id,one.id)); body.addView(line,new LayoutParams(-1,-2));
         }

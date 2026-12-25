@@ -16,7 +16,7 @@ final class CobitBrand {
 
     private static android.graphics.Path path(String data) { return PathParser.createPathFromPathData(data); }
 
-    static final String DEVELOPER="HolagundiWorks", SITE="https://github.com/HolagundiWorks/COBIT";
+    static final String SITE="https://github.com/HolagundiWorks/COBIT";
     static String version(android.content.Context context) {
         try { return context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName; } catch(android.content.pm.PackageManager.NameNotFoundException impossible) { return ""; }
     }

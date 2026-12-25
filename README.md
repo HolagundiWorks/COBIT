@@ -25,7 +25,7 @@ Every PDF is saved **with letterhead** or **without**. Without it, the top 42 mm
 Every contract has a **project code**, such as `P26001`. All versions of a contract share it.
 
 1. Finalise the contract, then tap **Send rate list**. This makes one `.json` file with the project, its items and their rates. Send it by WhatsApp or any other way, and give the site engineer the code.
-2. The engineer opens the file in the **Site** screen of the ARLU app, enters the code, measures against the items and sends the file back.
+2. The engineer opens the file with ARTO, enters the code, measures against the items and sends the file back.
 3. Open that file with COBIT on the phone, or with **Site measurements** in the bills on the PC. COBIT shows the project, client and amount before it makes the bill.
 
 Two contractors can have the same code, so COBIT also checks a hidden identity in the file. It refuses the project of another contractor, a wrong code, and items that are not in the contract. Rates always come from the contract stored here, never from the file. The same measurements sent again update their bill until it is finalised.
@@ -74,7 +74,7 @@ The first build makes a signing key, `signing.jks`, which is not committed. Keep
 
 ## Design
 
-The phone app is laid out for an upright screen. It uses Material components, the PC page the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. Both follow the AORMS Universal Design Standard, in a light and a dark theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
+The phone app is laid out for an upright screen. The PC page follows the component specifications of the [Carbon Design System](https://carbondesignsystem.com/) v11, written by hand so that it needs no internet. The app is Material 3 in Carbon's colours. Both come in a light and a dark theme. [docs/design-standard.md](docs/design-standard.md) says how, and lists the exceptions.
 
 ## Licence
 
@@ -82,11 +82,11 @@ COBIT is open source under the [Apache License 2.0](LICENSE). See also [NOTICE](
 
 ## Developer
 
-Developed by [HolagundiWorks](https://github.com/HolagundiWorks).
+Developed by Holagundi Works, [office@hcworks.in](mailto:office@hcworks.in). Source code: [github.com/HolagundiWorks](https://github.com/HolagundiWorks).
 
 ## Third-party assets
 
-- [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt) and [IBM Plex Mono](assets/IBMPlexMono-LICENSE.txt), SIL Open Font License
+- [Noto Sans](assets/NotoSans-LICENSE.txt), [IBM Plex Sans](assets/IBMPlexSans-LICENSE.txt) and [IBM Plex Mono](assets/IBMPlexMono-LICENSE.txt), SIL Open Font License
 - [Material Symbols](assets/MaterialSymbols-LICENSE.md) and [Carbon icons](assets/Carbon-Icons-LICENSE.txt), Apache 2.0
 - The libraries in `libs.txt`, mostly Apache 2.0
 - The calculation rules in `ArchiCalc.java` are ported from [Archi-Calc](https://github.com/HolagundiWorks/Archi-Calc), Apache 2.0

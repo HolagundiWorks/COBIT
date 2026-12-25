@@ -68,7 +68,7 @@ final class BackupPassword {
     /** One field with the keyboard, shown as it is typed. What `take` returns is shown as wrong and keeps the page open. */
     private static void ask(Activity activity,String title,String hint,String below,String act,Function<String,String> take) {
         LinearLayout body=new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL); float density=activity.getResources().getDisplayMetrics().density;
-        EditText field=TextKeyboard.field(activity,"",hint); field.setTextSize(Type.HEADLINE); body.addView(field,new LinearLayout.LayoutParams(-1,Math.round(56*density)));
+        EditText field=TextKeyboard.field(activity,"",hint); field.setTextSize(Type.HEADLINE); body.addView(field,new LinearLayout.LayoutParams(-1,Math.round(44*density)));
         TextView note=Popup.text(activity,below,Type.BODY,Md.ON_SURFACE_VARIANT); note.setPadding(Math.round(4*density),Math.round(8*density),0,0); body.addView(note); body.addView(new View(activity),new LinearLayout.LayoutParams(-1,0,1));
         Dialog[] page={null}; java.util.function.BooleanSupplier go=()->{ String no=take.apply(field.getText().toString()); if(no!=null) { note.setText(no); note.setTextColor(Md.ERROR); } return no==null; };
         TextKeyboard keyboard=new TextKeyboard(activity,()->field,act,()->{ if(go.getAsBoolean()) page[0].dismiss(); }); body.addView(keyboard,new LinearLayout.LayoutParams(-1,Math.round(TextKeyboard.HEIGHT*density)));

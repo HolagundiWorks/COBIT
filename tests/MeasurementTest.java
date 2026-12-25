@@ -36,6 +36,9 @@ public final class MeasurementTest {
         same(Measurement.format(length("2×(10'6\"−1' 3\")+9\"",true),true),"19' 3\""); same(Measurement.format(length("(5' 1/2\"+6\")÷2",true),true),"2' 9 1/4\"");
         same(Measurement.sum("10'6\""),false); same(Measurement.sum("−1"),false); same(Measurement.sum("3+2"),true);
         same(Measurement.noted("Wall","Length","2+3+(4×3)−6"),"Wall [Length = 2+3+(4×3)−6]"); same(Measurement.noted("Wall [Length = 2+3] [Height = 1+2]","Length","4×2"),"Wall [Height = 1+2] [Length = 4×2]");
+        // Shown apart: the words by themselves, and each calculation with its size. What is stored does not change.
+        String both="Wall [east] [Length = 2+3+(4×3)−6] [Height/Depth = 1+2]"; same(Measurement.plain(both),"Wall [east]"); same(Measurement.notes(both),"[Length = 2+3+(4×3)−6] [Height/Depth = 1+2]"); same(Measurement.plain(both)+" "+Measurement.notes(both),both);
+        same(Measurement.behind(both,2,null),"2+3+(4×3)−6"); same(Measurement.behind(both,3,null),""); same(Measurement.behind(both,4,null),"1+2"); same(Measurement.behind("A [Depth = 1+1]",4,"Depth"),"1+1"); same(Measurement.behind("A [Length = 1+1]",3,"Breadth"),"");
         same(Measurement.noted("Wall [Length = 2+3]","Length","5"),"Wall"); same(Measurement.noted("","Length","2+3"),"[Length = 2+3]");
         System.out.println("Measurement units, totals and feet-inches passed.");
     }
