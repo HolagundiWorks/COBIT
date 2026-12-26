@@ -550,7 +550,7 @@ function bill(){
   const correct=()=>{let copy;act({act:'correct',id},made=>{copy=made.id}).then(()=>go({tab:view.tab,book:copy})).then(()=>toast('Correction copy made. The original stays as it is.')).catch(()=>{})};
   const body=el('tbody'),size=book.imperial?' (ft in)':' (m)';
   book.entries.forEach((entry,n)=>{
-    body.append(el('tr',{class:'entry'},el('td',{},n+1),el('td',{colspan:5},entry.name,entry.sizes?el('small',{},entry.sizes+', fixed'):null,entry.round?el('small',{},'Rounded up to '+entry.round+'\u2033'):null,entry.rate?el('small',{},'₹ '+entry.rate+' per '+entry.unit):el('small',{class:'bad'},'No rate set')),
+    body.append(el('tr',{class:'entry'},el('td',{},n+1),el('td',{colspan:5},entry.name,entry.sizes?el('small',{},entry.sizes+', fixed'):null,entry.round?el('small',{},'Rounded up to '+entry.round+'\u2033'):null,entry.rate?el('small',{},'₹ '+entry.rate+' per '+entry.unit):el('small',{class:'bad'},'No rate set'),entry.less?el('small',{class:entry.under?'bad':''},entry.less):null),
       el('td',{class:entry.quantity?'n':'n bad'},entry.quantity?entry.quantity+' '+entry.unit:'Check'),el('td',{class:entry.amount?'n':'n bad'},entry.amount?'₹ '+entry.amount:estimate?'Not priced':'Not billed'),
       el('td',{class:'x'},remove('Remove '+entry.name,entry.key,()=>{const go=()=>run({act:'deleteEntry',id,key:entry.key});entry.rows.length?sure('Remove '+entry.name+'?','Its measurements go too.','Remove',go):go()}))));
     for(const row of [...entry.rows,...locked?[]:[{id:token(id+entry.key),cells:['','','','',''],quantity:'',problem:'',asked:entry.names.map(Boolean),change:'',fresh:true}]]){
@@ -570,14 +570,19 @@ function bill(){
     }
   });
   const rates=labelled('Rates from',list);rates.classList.add('inline');
+  const net=el('select',{onchange:()=>run({act:'bookField',id,field:'net',value:net.value})},el('option',{value:'yes',selected:book.net},'All work, less earlier bills'),el('option',{value:'no',selected:!book.net},'New work only'));
+  const measured=book.follows?labelled('Measured',net):null;if(measured)measured.classList.add('inline');
   const stack=el('div',{class:'stack'},
     headed(estimate?'Estimates':'Bills',view.tab,book.work||book.label,stage,button('Download PDF','tertiary',pdf,'download'),button('Share on WhatsApp','tertiary',whatsapp,'arrow'),estimate?button('Make bill','primary',()=>convert(book),'add'):null,
       more('Options for this '+word.toLowerCase(),'bill',[...estimate?[['Make a contract',()=>newContract(book)]]:[],...!estimate&&book.imperial&&!locked?[['Round up sizes',()=>rounding(book)]]:[],...book.correction?[]:[['Correction copy',correct]],['Delete '+word.toLowerCase(),()=>dropBills([book],()=>{fresh();view={tab:view.tab}}),true]])),
     locked?note('info','Finalised.','To edit it, set its status back to '+state.statuses.draft+' or '+state.statuses.processing+'.'):null,
     book.correction?note('warning','Correction copy of '+book.of+'.',some(book.changes,'change')+', highlighted with the original under each.'):null,
     grid(cell(estimate?6:5,8,text('work','Name of work')),cell(estimate?5:3,4,text('client','Client')),estimate?null:cell(3,4,labelled('Type of bill',kind)),cell(2,4,text('number',word+' no.')),cell(3,4,text('date',word+' date','date'))),
+    book.shrunk?note('warning','Check the quantities.',book.shrunk):null,
+    book.waiting?note('warning','Not subtracted.','Not finalised yet: '+book.waiting+'.'):null,
+    book.earlier?note('info','Earlier bills.','What was billed before is subtracted: '+book.earlier+'.'):null,
     book.open?note('warning',some(book.open,'item')+(estimate?' not priced.':' not billed.'),'Check the rate and the measurements.'):null,
-    el('div',{class:'table'},el('div',{class:'toolbar free'},rates,adding),
+    el('div',{class:'table'},el('div',{class:'toolbar free'},rates,measured,adding),
       book.entries.length?table('sheet',['4%','auto','8%','12%','12%','12%','12%','14%','40px'],[['Sl'],['Description'],['Nos','n'],['Length'+size,'n'],['Breadth'+size,'n'],['Height'+size,'n'],['Quantity','n'],['Amount','n'],['','x']],body)
         :empty('No items yet',from?'Add the items of work you measured.':'Choose an item list under Rates from first.',null)),
     el('div',{class:'tile'},el('p',{},book.from?'From '+book.from+'. ':'','Financial year '+book.year+'. GST and other taxes are not included.'),

@@ -70,8 +70,7 @@ final class CobitStore {
     static String id() { return UUID.randomUUID().toString(); }
 
     synchronized List<Cobit.Book> books() {
-        List<Cobit.Book> books=new ArrayList<>();
-        for(String key:data.getAll().keySet()) if(key.startsWith(BOOK)) { Cobit.Book book=book(key.substring(BOOK.length())); if(book!=null) books.add(book); }
+        List<Cobit.Book> books=stored(); for(Cobit.Book book:books) if(!Cobit.locked(book)) Cobit.subtract(book,books);
         books.sort((a,b)->Long.compare(b.created,a.created));
         return books;
     }
@@ -99,8 +98,15 @@ final class CobitStore {
         return lists;
     }
 
-    /** Null if there is none, or it cannot be read. */
-    synchronized Cobit.Book book(String id) {
+    /** All of them, with what earlier bills have billed as it was last stored. */
+    private List<Cobit.Book> stored() {
+        List<Cobit.Book> books=new ArrayList<>();
+        for(String key:data.getAll().keySet()) if(key.startsWith(BOOK)) { Cobit.Book book=stored(key.substring(BOOK.length())); if(book!=null) books.add(book); }
+        return books;
+    }
+    /** Null if there is none, or it cannot be read. What earlier bills have billed is looked up anew until it is finalised, and then stays. */
+    synchronized Cobit.Book book(String id) { Cobit.Book book=stored(id); if(book!=null && !Cobit.locked(book)) Cobit.subtract(book,book.net?stored():new ArrayList<>()); return book; }
+    private Cobit.Book stored(String id) {
         Cobit.Book book=book(id,data.getString(BOOK+id,null));
         // A finalised one stays in the units it was finalised in.
         if(book!=null && !Cobit.locked(book)) book.imperial=imperial();
@@ -114,11 +120,12 @@ final class CobitStore {
             book.work=from.getString("work"); book.client=from.getString("client"); book.number=from.getString("number");
             book.contractor=from.getString("contractor"); book.date=from.getString("date"); book.imperial=from.getBoolean("imperial");
             book.rates=from.getString("rates"); book.list=from.getString("list"); book.kind=Cobit.kind(from.optString("kind"))[0];
-            book.status=Cobit.status(from.optString("status"))[0]; book.from=from.optString("from"); book.clientId=from.optString("clientId"); book.billed=from.optString("billed"); book.sheet=from.optString("sheet"); book.of=from.optString("of"); book.exact=Cobit.locked(book) && from.optInt("places",3)==3; book.discount=Cobit.percent(from.optString("discount"));
+            book.status=Cobit.status(from.optString("status"))[0]; book.from=from.optString("from"); book.clientId=from.optString("clientId"); book.billed=from.optString("billed"); book.sheet=from.optString("sheet"); book.of=from.optString("of"); book.exact=Cobit.locked(book) && from.optInt("places",3)==3; book.discount=Cobit.percent(from.optString("discount")); book.net=from.optBoolean("net");
+            JSONArray earlier=from.optJSONArray("earlier"); if(earlier!=null) for(int i=0;i<earlier.length();i++) book.earlier.add(earlier.getString(i));
             JSONArray entries=from.getJSONArray("entries");
             for(int i=0;i<entries.length();i++) {
                 JSONObject one=entries.getJSONObject(i);
-                Cobit.Entry entry=new Cobit.Entry(item(one.getJSONObject("item")));
+                Cobit.Entry entry=new Cobit.Entry(item(one.getJSONObject("item"))); String before=one.optString("before"); if(!before.isEmpty()) entry.before=new BigDecimal(before); entry.clash=one.optBoolean("clash");
                 JSONArray rows=one.getJSONArray("rows");
                 for(int r=0;r<rows.length();r++) {
                     JSONObject row=rows.getJSONObject(r); JSONArray cells=row.getJSONArray("cells");
@@ -170,7 +177,7 @@ final class CobitStore {
         return copy;
     }
     private Cobit.Book fresh(boolean estimate) {
-        Cobit.Book book=new Cobit.Book(id(),System.currentTimeMillis()); if(estimate) book.kind=Cobit.ESTIMATE;
+        Cobit.Book book=new Cobit.Book(id(),System.currentTimeMillis()); if(estimate) book.kind=Cobit.ESTIMATE; book.net=!estimate;
         List<Cobit.Book> before=books(); List<Cobit.ItemList> lists=lists();
         book.imperial=imperial();
         book.date=LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).toString(); int number=0;
@@ -393,14 +400,14 @@ final class CobitStore {
         Arrival here=new Arrival(); List<Contract> all=contracts(); here.contract=SiteBill.contract(file,all); here.newer=SiteBill.newer(here.contract,all);
         for(Cobit.Book book:books()) if(book.sheet.equals(file.sheet)) here.before=book;
         if(here.before!=null && Cobit.locked(here.before)) throw new SiteBill.No("These measurements are billed already, in "+Cobit.label(here.before)+", which is finalised.");
-        if(here.before==null) { here.bill=fresh(false); SiteBill.fill(here.bill,here.contract,file); }
+        if(here.before==null) { here.bill=fresh(false); here.bill.net=false; SiteBill.fill(here.bill,here.contract,file); }
         else { here.bill=book(here.before.id); SiteBill.measure(here.bill,here.contract,file); }
         if(file.correction()) {
             Cobit.Book first=null; for(Cobit.Book book:books()) if(book.sheet.equals(file.of)) first=book;
             here.bill.of=first==null?"measurements not billed here":Cobit.label(first);
-            if(first!=null && here.before==null) { int count=1; for(Cobit.Book other:books()) if(other.of.equals(here.bill.of)) count++; here.bill.kind=first.kind; here.bill.number=first.number+"-C"+count; }
+            if(first!=null && here.before==null) { int count=1; for(Cobit.Book other:books()) if(other.of.equals(here.bill.of)) count++; here.bill.kind=first.kind; here.bill.net=first.net; here.bill.number=first.number+"-C"+count; }
         }
-        Cobit.settle(here.bill);
+        Cobit.settle(here.bill); Cobit.subtract(here.bill,stored());
         return here;
     }
     /** Makes the bill, or puts the measurements into the one made from an earlier copy, and returns it. */
@@ -548,10 +555,10 @@ final class CobitStore {
             for(Cobit.Entry entry:book.entries) {
                 JSONArray rows=new JSONArray();
                 for(Cobit.Row row:entry.rows) { JSONObject one=new JSONObject().put("id",row.id).put("cells",new JSONArray(java.util.Arrays.asList(row.cells))); row.mark.write(one); rows.put(one); }
-                entries.put(new JSONObject().put("item",json(entry.item)).put("rows",rows));
+                entries.put(new JSONObject().put("item",json(entry.item)).put("before",entry.before==null?"":entry.before.toPlainString()).put("clash",entry.clash).put("rows",rows));
             }
             put(BOOK+book.id,new JSONObject().put("created",book.created).put("work",book.work).put("client",book.client).put("number",book.number)
-                .put("contractor",book.contractor).put("date",book.date).put("imperial",book.imperial).put("rates",book.rates).put("list",book.list).put("kind",book.kind).put("status",book.status).put("from",book.from).put("clientId",book.clientId).put("billed",book.billed).put("sheet",book.sheet).put("of",book.of).put("places",book.exact?3:2).put("discount",Cobit.percent(book)).put("entries",entries));
+                .put("contractor",book.contractor).put("date",book.date).put("imperial",book.imperial).put("rates",book.rates).put("list",book.list).put("kind",book.kind).put("status",book.status).put("from",book.from).put("clientId",book.clientId).put("billed",book.billed).put("sheet",book.sheet).put("of",book.of).put("places",book.exact?3:2).put("discount",Cobit.percent(book)).put("net",book.net).put("earlier",new JSONArray(book.earlier)).put("entries",entries));
         } catch(JSONException impossible) { throw new IllegalStateException(impossible); }
     }
     private void write(Cobit.ItemList list) {

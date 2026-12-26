@@ -164,7 +164,38 @@ public final class CobitTest {
         Cobit.Book priced=new Cobit.Book("p",0); priced.entries.add(new Cobit.Entry(own.items.get(0).copy())); is(1,Cobit.apply(priced,trades.list("trade-civil"))); is("5.00",Cobit.money(priced.entries.get(0).item.rate));
         Contract agreed=new Contract("p","p",1,0); agreed.lines.add(new Contract.Line(own.items.get(0).copy(),null)); agreed.take(trades.list("trade-civil")); is("5.00",Cobit.money(agreed.lines.get(0).item.rate)); is(zero.items.size(),agreed.lines.size()); is(null,trades.list("trade-none")); is(false,Trades.is("n"));
         refused(()->new Trades("= a | A\nk | Item | Nos\nk | Item | Nos")); refused(()->new Trades("= a | A\nk | Item | acre"));
-        extras();
+        extras(); earlier();
         System.out.println("CobitTest passed");
+    }
+    private static Cobit.Book ra(String id,String number,String date,String status,String unit,String quantity) {
+        Cobit.Book book=new Cobit.Book(id,Long.parseLong(number.replaceAll("\\D",""))); book.work="Villa"; book.client="Name"; book.number=number; book.date=date; book.status=status; book.net=true;
+        Cobit.Item item=new Cobit.Item("brick"); item.name="Brickwork"; item.unit=unit; item.rate=Cobit.rate("100"); Cobit.Entry entry=new Cobit.Entry(item); if(quantity!=null) entry.rows.add(new Cobit.Row("r",unit.equals("Nos")?new String[]{"",quantity,"","",""}:new String[]{"","",quantity,"1","1"})); book.entries.add(entry); return book;
+    }
+    private static String billed(Cobit.Book book,Cobit.Book... others) {
+        java.util.List<Cobit.Book> all=new java.util.ArrayList<>(java.util.Arrays.asList(others)); all.add(book); Cobit.subtract(book,all); Cobit.Sum sum=Cobit.sum(book.entries.get(0)); return sum.amount==null?"open":sum.quantity.toPlainString()+" "+Cobit.total(book).amount.toPlainString();
+    }
+    /** A later running bill bills only what earlier ones have not. */
+    private static void earlier() {
+        Cobit.Book one=ra("1","1","2026-12-01","final","cu m","10"),two=ra("2","2","2026-12-10","final","cu m","25"),three=ra("3","3","2026-12-20","draft","cu m","40");
+        is("10.00 1000.00",billed(one,two,three)); is("[]",one.earlier.toString()); is("15.00 1500.00",billed(two,one,three)); is("[RA Bill 1 of 1 Dec 2026]",two.earlier.toString()); is("15.00 1500.00",billed(three,two,one)); is("[RA Bill 1 of 1 Dec 2026, RA Bill 2 of 10 Dec 2026]",three.earlier.toString()); is("To date 40.00, less billed before 25.00",Cobit.lessBefore(three.entries.get(0)));
+        // The three together bill the whole work once.
+        is("40.00",Cobit.sum(one.entries.get(0)).quantity.add(Cobit.sum(two.entries.get(0)).quantity).add(Cobit.sum(three.entries.get(0)).quantity).toPlainString());
+        // New work only; a final bill; a first and final bill; an estimate.
+        three.net=false; is("40.00 4000.00",billed(three,one,two)); is("",Cobit.lessBefore(three.entries.get(0))); three.net=true; three.kind="final"; is("15.00 1500.00",billed(three,one,two)); three.kind="only"; is("40.00 4000.00",billed(three,one,two)); three.kind=Cobit.ESTIMATE; is("40.00 4000.00",billed(three,one,two)); three.kind="running";
+        // Not finalised, another work, another client, an estimate, a later date.
+        two.status="draft"; is("30.00 3000.00",billed(three,one,two)); is("[RA Bill 2 of 10 Dec 2026]",three.waiting.toString()); two.status="final"; two.work="Shed"; is("30.00 3000.00",billed(three,one,two)); two.work=" villa "; is("15.00 1500.00",billed(three,one,two)); two.client="Other"; is("30.00 3000.00",billed(three,one,two)); two.clientId=three.clientId="c"; is("15.00 1500.00",billed(three,one,two)); two.clientId=three.clientId=""; two.client="Name";
+        two.kind=Cobit.ESTIMATE; is("30.00 3000.00",billed(three,one,two)); two.kind="running"; two.date="2026-12-21"; is("30.00 3000.00",billed(three,one,two)); two.date="2026-12-20"; is("15.00 1500.00",billed(three,one,two)); two.date="2026-12-10";
+        // A bill without a name of work has no earlier ones.
+        three.work=two.work=""; is("40.00 4000.00",billed(three,two)); three.work=two.work="Villa"; billed(two,one);
+        // Not measured yet: nothing. Less than was billed: the difference goes back.
+        is("0 0.00",billed(ra("4","4","2026-12-22","draft","cu m",null),one)); is("-4.00 -400.00",billed(ra("4","4","2026-12-22","draft","cu m","6"),one));
+        // Another unit of the same kind is turned into this one; a count is not. What was never billed is not subtracted.
+        is("646.85 64685.00",billed(ra("4","4","2026-12-22","draft","cu ft","28.3168465920"),one)); Cobit.Book count=ra("4","4","2026-12-22","draft","Nos","6"); is("open",billed(count,one)); is(1,Cobit.total(count).open); is(false,Cobit.lessBefore(count.entries.get(0)).isEmpty());
+        Cobit.Book unpriced=ra("1","1","2026-12-01","final","cu m","10"); unpriced.entries.get(0).item.rate=null; is("40.00 4000.00",billed(three,unpriced));
+        // The same item from another list.
+        Cobit.Book other=ra("4","4","2026-12-22","draft","cu m","12"); other.entries.get(0).item.key="z"; is("2.00 200.00",billed(other,one)); other.entries.get(0).item.name="Stone"; is("12.00 1200.00",billed(other,one));
+        // A finalised correction copy stands for its original, and is reckoned from the same place.
+        Cobit.Book copy=ra("9","1-C1","2026-12-01","draft","cu m","12"); copy.of="RA Bill 1"; is("30.00 3000.00",billed(three,one,copy)); copy.status="final"; is("28.00 2800.00",billed(three,one,copy)); is("[RA Bill 1-C1 of 1 Dec 2026]",three.earlier.toString());
+        Cobit.Book again=ra("8","2-C1","2026-12-10","draft","cu m","26"); again.of="RA Bill 2"; is("16.00 1600.00",billed(again,one,two,three)); is("[RA Bill 1 of 1 Dec 2026]",again.earlier.toString());
     }
 }

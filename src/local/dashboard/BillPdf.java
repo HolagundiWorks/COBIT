@@ -102,13 +102,13 @@ final class BillPdf {
         newPage();
         letterhead(name,Cobit.letterhead(profile),CobitLogo.picture(logo));
         title(title,(Cobit.correction(book)?"Correction Copy":"")+(Cobit.locked(book)?"":(Cobit.correction(book)?", ":"")+Cobit.status(book.status)[1]));
-        panel(new String[][]{{"Name of work",book.work},{"Client",Client.block(book,client)},{"As per",book.from},{"Corrects",book.of}},new String[][]{{word+" no.",book.number},{word+" date",day(book.date)},{"Financial year",Cobit.year(book.date)},{"Rates as per",book.rates}});
+        panel(new String[][]{{"Name of work",book.work},{"Client",Client.block(book,client)},{"As per",book.from},{"Corrects",book.of},{"Less billed in",String.join(", ",book.earlier)}},new String[][]{{word+" no.",book.number},{word+" date",day(book.date)},{"Financial year",Cobit.year(book.date)},{"Rates as per",book.rates}});
         section(estimate?"Abstract of Estimated Cost":"Abstract of Cost","");
         heading=()->row(new String[]{"Sl.","Description of work","Quantity","Unit","Rate (₹)","Amount (₹)"},BILL,true,HEAD);
         heading.run();
         for(int i=0;i<book.entries.size();i++) {
             Cobit.Entry entry=book.entries.get(i); Cobit.Sum sum=Cobit.sum(entry); Cobit.Unit unit=Cobit.unit(entry.item);
-            row(new String[]{String.valueOf(i+1),entry.item.name,sum.wrong>0?"check":Cobit.figure(sum.quantity,unit),unit.name,
+            String less=Cobit.lessBefore(entry); row(new String[]{String.valueOf(i+1),entry.item.name+(less.isEmpty()?"":"\n"+less),sum.wrong>0?"check":Cobit.figure(sum.quantity,unit),unit.name,
                 entry.item.rate==null?"not set":Cobit.money(entry.item.rate),sum.amount==null?Cobit.open(book):Cobit.money(sum.amount)},BILL,false,0);
         }
         heading=()->{};
@@ -132,7 +132,8 @@ final class BillPdf {
             section(estimate?"Details of Measurement":"Measurement Sheet","Lengths in "+(book.imperial?"feet and inches":"metres, thicknesses in mm"));
             if(Cobit.rounded(book)) text("Lengths are billed rounded up to the step stated with each item. Where that changes one, the size measured is given under it.",9,false,GREY);
             if(Cobit.sealed(book)>0) text("Measurements marked “On site” were GPS tagged where they were taken, and their figures are unchanged since.",9,false,GREY);
-            if(Cobit.correction(book)) text("This is a correction copy of "+book.of+". What was changed, added or taken out is highlighted, with the original under it.",9,false,GREY); y+=4;
+            if(Cobit.correction(book)) text("This is a correction copy of "+book.of+". What was changed, added or taken out is highlighted, with the original under it.",9,false,GREY);
+            if(!book.earlier.isEmpty()) text("All work to date is measured here. What earlier bills have billed is subtracted in the abstract.",9,false,GREY); y+=4;
             Runnable head=()->row(new String[]{"Sl.","Description","Nos","Length","Breadth","Height/Depth","Quantity","Unit"},MEASURES,true,HEAD);
             head.run();
             for(int i=0;i<book.entries.size();i++) {
@@ -142,7 +143,7 @@ final class BillPdf {
                 if(y+70>HEIGHT-FOOT) { breakPage(); head.run(); }
                 String place=String.valueOf(i+1);
                 heading=head;
-                row(new String[]{place,entry.item.name+(unit.round==null?"":", rounded up to the next "+entry.item.round+"″"),sum.wrong>0?"check":Cobit.figure(sum.quantity,unit),unit.name},ITEM,true,PANEL);
+                row(new String[]{place,entry.item.name+(unit.round==null?"":", rounded up to the next "+entry.item.round+"″"),sum.wrong>0?"check":Cobit.figure(sum.measured,unit),unit.name},ITEM,true,PANEL);
                 heading=()->{ head.run(); row(new String[]{place,entry.item.name+" (continued)","",""},ITEM,true,PANEL); };
                 for(Cobit.Row row:entry.rows) {
                     String quantity;

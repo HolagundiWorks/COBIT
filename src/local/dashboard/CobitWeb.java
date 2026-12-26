@@ -322,11 +322,12 @@ final class CobitWeb {
                     .put("billed",Cobit.grown(entry.item,row.cells) && !mark.gone()?Cobit.sizes(entry.item,row.cells,book.imperial,true):"").put("id",row.id).put("cells",cells).put("quantity",quantity).put("problem",problem));
             }
             entries.put(shape(new JSONObject(),entry.item,book.imperial).put("round",unit.round==null?0:entry.item.round).put("rounds",unit.dimensions>0 && !unit.steel).put("key",entry.item.key).put("name",entry.item.name).put("unit",unit.name).put("rate",entry.item.rate==null?"":Cobit.money(entry.item.rate))
-                .put("quantity",sum.wrong>0?"":Cobit.figure(sum.quantity,unit)).put("amount",sum.amount==null?"":Cobit.money(sum.amount)).put("rows",rows));
+                .put("quantity",sum.wrong>0?"":Cobit.figure(sum.quantity,unit)).put("less",Cobit.lessBefore(entry)).put("under",entry.clash || sum.less && sum.quantity.signum()<0).put("amount",sum.amount==null?"":Cobit.money(sum.amount)).put("rows",rows));
         }
         Cobit.Total total=Cobit.total(book);
         return new JSONObject().put("of",book.of).put("correction",Cobit.correction(book)).put("changes",Cobit.changed(book)).put("sealed",Cobit.sealed(book)).put("id",book.id).put("work",book.work).put("client",book.client).put("number",book.number).put("label",Cobit.label(book)).put("kind",book.kind).put("estimate",Cobit.estimate(book)).put("status",book.status).put("from",book.from).put("year",Cobit.year(book.date)).put("date",book.date)
-            .put("imperial",book.imperial).put("rates",book.rates).put("list",book.list).put("file",BillPdf.fileName(book)).put("entries",entries).put("discount",Cobit.percent(book)).put("gross",Cobit.money(total.gross)).put("less",Cobit.money(total.less)).put("total",Cobit.money(total.amount)).put("open",total.open);
+            .put("imperial",book.imperial).put("rates",book.rates).put("list",book.list).put("file",BillPdf.fileName(book)).put("entries",entries).put("discount",Cobit.percent(book)).put("gross",Cobit.money(total.gross)).put("less",Cobit.money(total.less)).put("total",Cobit.money(total.amount)).put("open",total.open)
+            .put("follows",Cobit.follows(book)).put("net",book.net).put("earlier",String.join(", ",book.earlier)).put("waiting",String.join(", ",book.waiting)).put("shrunk",Cobit.locked(book)?"":Cobit.shrunk(book));
     }
 
     private static String text(JSONObject from,String name,int most) throws JSONException {
@@ -531,6 +532,7 @@ final class CobitWeb {
             case "kind": if(Cobit.estimate(book) || value.equals(Cobit.ESTIMATE)) throw new IllegalArgumentException("Not a bill"); book.kind=Cobit.kind(value)[0]; break;
             case "discount": book.discount=Cobit.percent(value); break;
             case "date": book.date=value; break;
+            case "net": book.net=value.equals("yes"); break;
             default: throw new IllegalArgumentException("No such field");
         }
     }

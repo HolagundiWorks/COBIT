@@ -69,6 +69,7 @@ final class Cobit {
     /** An item in a bill, with a copy of its rate, so that later changes to the list leave the bill alone. */
     static final class Entry {
         Item item; final List<Row> rows=new ArrayList<>();
+        /** What earlier bills of this work have billed of it, in the unit of the item; null for nothing. */ BigDecimal before; /** It was billed in a unit that does not turn into this one, so that nothing can be subtracted. */ boolean clash;
         Entry(Item item) { this.item=item; }
         Row row(String id) { for(Row row:rows) if(row.id.equals(id)) return row; return null; }
     }
@@ -149,7 +150,7 @@ final class Cobit {
 
     /** Makes this new book the correction copy of another: the same work and measurements, with every change to them marked. The original stays as it is. */
     static void correct(Book from,Book copy,int count) {
-        convert(from,copy,false,null); copy.kind=from.kind; copy.from=from.from; copy.date=from.date; copy.sheet=""; copy.of=label(from); copy.number=from.number+"-C"+count; copy.entries.clear();
+        convert(from,copy,false,null); copy.kind=from.kind; copy.from=from.from; copy.date=from.date; copy.sheet=""; copy.of=label(from); copy.number=from.number+"-C"+count; copy.net=from.net; copy.entries.clear();
         for(Entry entry:from.entries) { Entry same=new Entry(entry.item.copy()); copy.entries.add(same); for(Row row:entry.rows) if(!row.mark.gone()) { Row one=new Row(row.id,row.cells.clone()); one.mark.seal=row.mark.seal; same.rows.add(one); } }
     }
     static boolean correction(Book book) { return !book.of.isEmpty(); }
@@ -167,13 +168,14 @@ final class Cobit {
     static final class Book {
         final String id; final long created;
         String work="",client="",number="",contractor="",date="",rates="",list="",kind="running",status="draft",/** The measurements from the site it was made from. */ sheet="",/** The bill this is a correction copy of; empty in an original. */ of="",/** The estimate it was made from. */ from="",/** The client in the client list, if they are in it. */ clientId="",/** What was printed as the client when this was finalised. Later changes to the client leave it alone. */ billed=""; boolean imperial; /** It was finalised while three decimals were still in use. */ boolean exact; /** Percent taken off the total; null for none. */ BigDecimal discount;
+        /** It measures all work to date, and what earlier bills have billed is subtracted. Bills from before 2.6 do not. */ boolean net; /** The bills subtracted, as they are printed, and those left out because they are not finalised. */ final List<String> earlier=new ArrayList<>(),waiting=new ArrayList<>();
         final List<Entry> entries=new ArrayList<>();
         Book(String id,long created) { this.id=id; this.created=created; }
         Entry entry(String key) { for(Entry entry:entries) if(entry.item.key.equals(key)) return entry; return null; }
     }
 
     /** What an item comes to. The amount is null while a rate is missing or a measurement does not suit the unit. */
-    static final class Sum { BigDecimal quantity=BigDecimal.ZERO,amount; int wrong; }
+    static final class Sum { /** All that is measured, and what of it this bill bills. */ BigDecimal measured=BigDecimal.ZERO,quantity=BigDecimal.ZERO,amount; int wrong; /** Something was subtracted. */ boolean less; }
     static final class Total { /** Before the discount, the discount, and what is left to pay. */ BigDecimal gross=BigDecimal.ZERO,less=BigDecimal.ZERO,amount; /** Items that could not be billed. */ int open; }
 
     private Cobit() { }
@@ -209,14 +211,72 @@ final class Cobit {
     }
 
     static Sum sum(Entry entry) {
-        Sum sum=new Sum(); Unit unit=unit(entry.item);
+        Sum sum=new Sum(); Unit unit=unit(entry.item); boolean any=false;
         for(Row row:entry.rows) try {
             if(row.mark.gone()) continue;
             BigDecimal quantity=quantity(row.cells,unit);
-            if(quantity!=null) sum.quantity=sum.quantity.add(quantity);
+            if(quantity!=null) { sum.measured=sum.measured.add(quantity); any=true; }
         } catch(IllegalArgumentException | ArithmeticException error) { sum.wrong++; }
+        sum.quantity=sum.measured;
+        // An item that is not measured yet has not shrunk to nothing.
+        if(any && entry.clash) sum.wrong++;
+        if(any && entry.before!=null) { sum.quantity=sum.measured.subtract(entry.before); sum.less=true; }
         if(sum.wrong==0 && entry.item.rate!=null) sum.amount=sum.quantity.multiply(entry.item.rate).setScale(2,RoundingMode.HALF_UP);
         return sum;
+    }
+
+    /** Whether earlier bills can be subtracted from this one: from a running or a final bill, but a first and final one has none before it. */
+    static boolean follows(Book book) { return book.kind.equals("running") || book.kind.equals("final"); }
+    /** The same name of work for the same client. */
+    private static boolean sameWork(Book one,Book other) {
+        if(!Client.same(one.work,other.work)) return false;
+        return !one.clientId.isEmpty() && one.clientId.equals(other.clientId) || one.client.trim().equalsIgnoreCase(other.client.trim());
+    }
+    private static boolean earlier(Book one,Book other) { int by=one.date.compareTo(other.date); return by<0 || by==0 && one.created<other.created; }
+    private static boolean corrects(Book copy,Book original) { return correction(copy) && copy.of.equals(label(original)) && copy.number.startsWith(original.number+"-C") && sameWork(copy,original); }
+    /**
+     * Finds what earlier bills have billed, among all there are. Those that count are finalised running bills of the same work and client with an
+     * earlier date, or made earlier on the same day. The latest finalised correction copy of one stands in its place.
+     */
+    static void subtract(Book book,List<Book> all) {
+        book.earlier.clear(); book.waiting.clear(); for(Entry entry:book.entries) { entry.before=null; entry.clash=false; }
+        if(!book.net || !follows(book)) return;
+        // A correction copy stands where its original does.
+        Book place=book; if(correction(book)) for(Book other:all) if(!correction(other) && corrects(book,other)) place=other;
+        List<Book> before=new ArrayList<>(); for(Book other:all) if(!other.id.equals(book.id) && !other.id.equals(place.id) && other.kind.equals("running") && !correction(other) && sameWork(other,book) && earlier(other,place)) before.add(other);
+        before.sort((a,b)->a.date.equals(b.date)?Long.compare(a.created,b.created):a.date.compareTo(b.date));
+        for(Book other:before) {
+            if(!locked(other)) { book.waiting.add(dated(other)); continue; }
+            Book counts=other; for(Book copy:all) if(!copy.id.equals(book.id) && locked(copy) && corrects(copy,other) && (counts==other || copy.created>counts.created)) counts=copy;
+            book.earlier.add(dated(counts));
+            for(Entry billed:counts.entries) {
+                Sum sum=sum(billed); if(sum.amount==null || sum.quantity.signum()==0) continue;
+                Entry here=book.entry(billed.item.key);
+                // The same item from another list has another key.
+                if(here==null) for(Entry entry:book.entries) if(here==null && Client.same(entry.item.name,billed.item.name) && unit(entry.item).name.equals(unit(billed.item).name) && counts.entry(entry.item.key)==null) here=entry;
+                if(here==null) continue;
+                BigDecimal quantity=turned(sum.quantity,unit(billed.item),unit(here.item)); if(quantity==null) here.clash=true; else here.before=here.before==null?quantity:here.before.add(quantity);
+            }
+        }
+    }
+    private static String dated(Book book) { return label(book)+" of "+BillPdf.day(book.date); }
+    /** A quantity in another unit; null if one does not turn into the other. */
+    private static BigDecimal turned(BigDecimal quantity,Unit from,Unit to) {
+        if(from.name.equals(to.name)) return quantity.setScale(to.decimals,RoundingMode.HALF_UP);
+        if(from.dimensions==0 || from.dimensions!=to.dimensions || from.steel || to.steel) return null;
+        return quantity.multiply(from.size,MATH).divide(to.size,MATH).setScale(to.decimals,RoundingMode.HALF_UP);
+    }
+    /** What was taken off an item, for the line under it; empty if nothing was. */
+    static String lessBefore(Entry entry) {
+        Sum sum=sum(entry); Unit unit=unit(entry.item);
+        if(entry.clash) return "Billed before in another unit, so it cannot be subtracted";
+        return sum.less && sum.wrong==0?"To date "+figure(sum.measured,unit)+", less billed before "+figure(entry.before,unit):"";
+    }
+
+    /** What to say when an item comes to less than was billed of it; empty if none does. */
+    static String shrunk(Book book) {
+        for(Entry entry:book.entries) { Sum sum=sum(entry); if(sum.less && sum.quantity.signum()<0) return "Less is measured than was billed before. If this bill has new work only, choose that, and nothing is subtracted."; }
+        return "";
     }
 
     static Total total(Book book) {

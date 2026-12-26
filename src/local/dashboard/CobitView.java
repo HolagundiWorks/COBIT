@@ -460,6 +460,9 @@ final class CobitView extends LinearLayout {
     private void showBook(Cobit.Book bill) {
         LinearLayout header=heading(bill.work.isEmpty()?Cobit.label(bill):bill.work,about(bill),this::details);
         if(Cobit.correction(bill)) { TextView stamp=label("Correction copy of "+bill.of+"  ·  "+Cobit.changed(bill)+(Cobit.changed(bill)==1?" change":" changes"),Type.BODY,Md.WARNING,500); stamp.setPadding(dp(8),dp(2),0,dp(4)); addView(stamp); }
+        if(!bill.earlier.isEmpty()) about("Less billed before in "+String.join(", ",bill.earlier),Md.ON_SURFACE_VARIANT);
+        if(!Cobit.locked(bill) && !Cobit.shrunk(bill).isEmpty()) about(Cobit.shrunk(bill),Md.WARNING);
+        if(!bill.waiting.isEmpty()) about("Not finalised, so not subtracted: "+String.join(", ",bill.waiting),Md.WARNING);
         boolean estimate=Cobit.estimate(bill),locked=Cobit.locked(bill); String word=estimate?"estimate":"bill";
         addView(Popup.tabs(activity,new String[]{"Measurements","Abstract"},amounts?1:0,at->{ amounts=at==1; refresh(); }),new LayoutParams(-1,dp(Md.TOUCH)));
         LinearLayout strip=strip(); stamp(strip,bill.status,()->status(bill)); strip.addView(new View(activity),new LayoutParams(0,1,1)); if(!amounts && !locked) taking(strip);
@@ -468,6 +471,7 @@ final class CobitView extends LinearLayout {
         if(!locked) {
             more.put("Edit details",this::details);
             if(!estimate) more.put("Type: "+Cobit.kind(bill.kind)[1],()->kind(bill));
+            if(Cobit.follows(bill)) more.put("Earlier bills: "+(bill.net?"subtracted":"not subtracted"),()->earlier(bill));
             if(estimate) more.put("Make bill",()->convert(bill));
             if(estimate) more.put("Make a contract",()->contracts.make(bill.id));
             more.put(bill.rates.isEmpty()?"Choose rates":"Rates: "+bill.rates,()->rates(null));
@@ -481,6 +485,11 @@ final class CobitView extends LinearLayout {
         Cobit.Total total=Cobit.total(bill);
         String note=total.open>0?total.open+(total.open==1?" item":" items")+" "+Cobit.open(bill)+": check the rate and measurements":"GST and other taxes are not included";
         foot(bill.discount!=null?"Net, excluding taxes":estimate?"Estimated, excluding taxes":"Total excluding taxes","₹ "+Cobit.money(total.amount),note,total.open>0,bill.discount==null?"":"₹ "+Cobit.money(total.gross)+" less "+Cobit.percent(bill)+"%",locked?null:()->discount(bill));
+    }
+    private void about(String text,int color) { TextView line=label(text,Type.CAPTION,color,400); most(line,3); line.setPadding(dp(8),dp(2),dp(8),dp(4)); addView(line); }
+    /** Whether the measurements are of all work to date or of new work only. */
+    private void earlier(Cobit.Book bill) {
+        menu("What is measured in this bill?",new String[]{"All work to date: subtract earlier bills","New work only: subtract nothing"},()->edit(bill.id,b->b.net=true),()->edit(bill.id,b->b.net=false));
     }
     /** What it all comes to, under a page that scrolls. */
     void foot(String name,String sum,String note,boolean wrong,String off,Runnable discount) {
@@ -549,6 +558,7 @@ final class CobitView extends LinearLayout {
                 int from=table.getChildCount(); marks(table,entry.item,row,bill.imperial); if(row.mark.gone()) Table.strike(line);
                 if(!row.mark.change.isEmpty()) { line.setBackground(Md.press(activity,Md.NOTICE,0)); for(int n=from;n<table.getChildCount();n++) table.getChildAt(n).setBackgroundColor(Md.NOTICE); }
             }
+            String less=Cobit.lessBefore(entry); if(!less.isEmpty()) table.under(less,entry.clash?Md.ERROR:sum.quantity.signum()<0?Md.WARNING:Md.ON_SURFACE_VARIANT);
             TextView add=null; if(!locked) { add=action("Add",Md.PRIMARY,()->measure(entry.item.key,null)); add.setContentDescription("Add a measurement to "+entry.item.name); }
             table.foot(add,"",sum.wrong>0?"check":Cobit.figure(sum.quantity,unit)+" "+unit.name,sum.wrong>0?Md.ERROR:Md.ON_SURFACE);
             LayoutParams room=new LayoutParams(-1,-2); room.setMargins(0,0,0,dp(Md.GAP)); body.addView(table,room);
