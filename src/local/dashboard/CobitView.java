@@ -170,7 +170,7 @@ final class CobitView extends LinearLayout {
         int sheets=store.sheets().size(); way(body,"ic_box","Material lists",sheets==0?"What a job needs, by trade":sheets==1?"1 list":sheets+" lists",()->go(Tab.MATERIALS));
         way(body,"ic_ruler","Site measurements","Bill the site engineer's file",this::chooseMeasured);
         way(body,"ic_work","Contractor",name.isEmpty()?"Name, logo and address":name,()->go(Tab.PROFILE));
-        way(body,"ic_tune","Settings","Theme, units and backup",()->go(Tab.SETTINGS));
+        way(body,"ic_tune","Settings","Units and backup",()->go(Tab.SETTINGS));
         way(body,"ic_laptop","Use on PC",web==null?"In its browser, over your Wi-Fi":web.paired()?"A PC is connected":"Waiting for the PC",()->go(Tab.PC));
         way(body,"ic_info","About COBIT",Maker.line(activity),this::about);
         if(tiles%2==1) { LinearLayout last=(LinearLayout)body.getChildAt(body.getChildCount()-2); last.addView(rule(),new LayoutParams(dp(1),-1)); last.addView(new View(activity),new LayoutParams(0,1,1)); }
